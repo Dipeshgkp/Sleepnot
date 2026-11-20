@@ -8,40 +8,47 @@ const { errorHandler } = require('./middleware/errorHandler');
 
 const app = express();
 
-// Security headers
+// Trust reverse proxy (e.g. Render, Nginx) so client IP is accurately obtained for rate limiting
+app.set('trust proxy', 1);
+
+// Security headers with Helmet
 app.use(helmet({
-  contentSecurityPolicy: false, // Allows flexible UI rendering/APIs
+  contentSecurityPolicy: false, // Allows flexible UI rendering and charting
   crossOriginEmbedderPolicy: false,
 }));
 
-// Cross-Origin Resource Sharing
+// Cross-Origin Resource Sharing (CORS) with strict origin whitelisting
 const allowedOrigins = [
   config.APP_URL,
   'http://localhost:5173',
   'http://127.0.0.1:5173',
+  'http://localhost:5000',
+  'http://127.0.0.1:5000',
   'http://localhost:3000',
-];
+].filter(Boolean);
 
 app.use(cors({
   origin: function (origin, callback) {
-    // allow requests with no origin (like mobile apps, curl, postman)
+    // Allow non-browser requests (e.g. mobile apps, curl, internal server calls)
     if (!origin) return callback(null, true);
-    if (allowedOrigins.indexOf(origin) !== -1 || origin.startsWith('http://localhost:')) {
+
+    const isExplicitlyAllowed = allowedOrigins.includes(origin);
+    const isDevLocalhost = config.NODE_ENV === 'development' && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+
+    if (isExplicitlyAllowed || isDevLocalhost) {
       return callback(null, true);
     }
-    return callback(null, true); // Allow all in dev/configurable
+    return callback(new Error(`CORS error: Origin "${origin}" is not permitted by Sleepnot security policy.`));
   },
   credentials: true,
 }));
 
-app.use(express.json({ limit: '100kb' }));
-app.use(express.urlencoded({ extended: true }));
+// Body parsing with safe size caps
+app.use(express.json({ limit: '64kb' }));
+app.use(express.urlencoded({ extended: true, limit: '64kb' }));
 app.use(cookieParser());
 
-// Trust first proxy if behind reverse proxy (e.g. nginx in production)
-app.set('trust proxy', 1);
-
-// Health check endpoint
+// Public health check endpoint (exempt from auth and strict rate limits)
 app.get('/api/health', (req, res) => {
   res.json({
     status: 'ok',
@@ -53,7 +60,7 @@ app.get('/api/health', (req, res) => {
 const authRoutes = require('./routes/auth.routes');
 const sitesRoutes = require('./routes/sites.routes');
 
-// Mount routes
+// Mount API routes
 app.use('/api/auth', authRoutes);
 app.use('/api/sites', sitesRoutes);
 

@@ -15,10 +15,15 @@
 - **Automated Keep-Alive Pings**: Periodic HTTP GET requests executed via `node-cron` with a 30s timeout and redirect following (up to 3 hops). Custom User-Agent: `Sleepnot/1.0`.
 - **Built-in Self-Ping Engine**: Schedules an automated keep-alive ping every 10 minutes (`*/10 * * * *`) to `${APP_URL}/api/health`, keeping Sleepnot itself awake on free-tier hosting platforms like Render.
 - **MongoDB Atlas & TTL Pruning**: Fully cloud-backed with Mongoose and MongoDB Atlas. Features a native 7-day TTL index (`expires: '7d'`) on ping logs for zero-maintenance automatic data expiration.
-- **Abuse & SSRF Protection**:
-  - Resolves target hostnames via DNS.
-  - Blocks local loopback (`127.0.0.0/8`, `::1`), private subnets (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), link-local/cloud metadata (`169.254.169.254`, `fe80::/10`), multicast, and broadcast addresses.
-  - Limits users to 5 sites maximum.
+- **Abuse, SSRF & DNS Rebinding Shield**:
+  - Socket-layer custom DNS lookup (`lookup`) that intercepts and verifies every resolved IP before TCP connections are established, completely neutralizing DNS rebinding attacks.
+  - Blocks local loopback (`127.0.0.0/8`, `::1`), decimal/octal/hex representations (`http://2130706433`), private subnets (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), IPv4-mapped IPv6 (`::ffff:127.0.0.1`), link-local/cloud metadata (`169.254.169.254`, `fe80::/10`), multicast, and broadcast addresses.
+  - Recursive open-redirect inspection: every HTTP 301/302/303 redirect hop is individually validated against the SSRF shield before being fetched.
+  - Non-HTTP protocols (`file:`, `ftp:`, `gopher:`, `javascript:`) are rejected.
+  - Per-user concurrency lock (`withUserLock`) preventing race-condition bypass of the 5-site quota.
+  - Response stream abort cap (64 KB): prevents Out-Of-Memory (OOM) memory bombs from infinite or large target streams.
+  - Unverified site manual ping block (`verified: false` cannot trigger pings, preventing DDoS exploitation).
+  - Rate limiting with `express-rate-limit` and `trust proxy: 1` for accurate client IP identification on Render.
 - **Ownership Verification**:
   - Every added site generates a cryptographic `verify_token` (`sleepnot_...`).
   - The site owner must expose `GET https://theirsite.com/sleepnot-verify` returning the token.
@@ -188,6 +193,9 @@ node server/test/phase3.test.js
 
 # Phase 4 & 5: Live Pings, Active Hours, Alerts, 7-Day Cleanup & 10-Min Self-Ping
 node server/test/phase4_5.test.js
+
+# Phase 6: Comprehensive Security Audit & Penetration Suite
+node server/test/security.test.js
 ```
 
 ---

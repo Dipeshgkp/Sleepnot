@@ -7,17 +7,39 @@ const { validateBody } = require('../middleware/validate');
 const { validateUrlForSSRF } = require('../services/ssrf.service');
 const { fetchSafe } = require('../services/fetchSafe');
 const { pingSite } = require('../services/ping.service');
+const { pingNowLimiter, verifyLimiter } = require('../middleware/rateLimiters');
 
 const router = express.Router();
 
 // Apply auth middleware to all sites routes
 router.use(authMiddleware);
 
+// In-memory mutex lock per user to prevent concurrent race condition bypassing the 5-site quota
+const userCreationLocks = new Map();
+
+async function withUserLock(userId, fn) {
+  while (userCreationLocks.has(userId)) {
+    await userCreationLocks.get(userId);
+  }
+  let resolveLock;
+  const lockPromise = new Promise(resolve => { resolveLock = resolve; });
+  userCreationLocks.set(userId, lockPromise);
+  try {
+    return await fn();
+  } finally {
+    userCreationLocks.delete(userId);
+    resolveLock();
+  }
+}
+
 // Time validation format: "HH:MM" in 24h format, or null/empty
 const timeFormatRegex = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 const createSiteSchema = z.object({
-  name: z.string().trim().min(1, 'Site name is required').max(100),
+  name: z.string().trim().min(1, 'Site name is required').max(100).refine(
+    val => !/[<>]/.test(val),
+    { message: 'Site name cannot contain HTML tags or angle brackets' }
+  ),
   url: z.string().trim().url('Must be a valid URL starting with http:// or https://').max(500),
   interval_min: z.number().int().refine(val => [5, 10, 14].includes(val), {
     message: 'Interval must be 5, 10, or 14 minutes',
@@ -31,7 +53,10 @@ const createSiteSchema = z.object({
 });
 
 const updateSiteSchema = z.object({
-  name: z.string().trim().min(1, 'Site name is required').max(100).optional(),
+  name: z.string().trim().min(1, 'Site name is required').max(100).refine(
+    val => !/[<>]/.test(val),
+    { message: 'Site name cannot contain HTML tags or angle brackets' }
+  ).optional(),
   url: z.string().trim().url('Must be a valid URL starting with http:// or https://').max(500).optional(),
   interval_min: z.number().int().refine(val => [5, 10, 14].includes(val), {
     message: 'Interval must be 5, 10, or 14 minutes',
@@ -57,31 +82,38 @@ function formatSiteJson(siteDoc, uptime24h = 100.0, recentPings = []) {
     verify_token: siteDoc.verifyToken || siteDoc.verify_token,
     active_from: siteDoc.activeFrom !== undefined ? siteDoc.activeFrom : siteDoc.active_from,
     active_to: siteDoc.activeTo !== undefined ? siteDoc.activeTo : siteDoc.active_to,
-    last_ping_at: siteDoc.lastPingAt ? (siteDoc.lastPingAt.toISOString ? siteDoc.lastPingAt.toISOString() : siteDoc.lastPingAt) : (siteDoc.last_ping_at || null),
-    last_status: siteDoc.lastStatus !== undefined ? siteDoc.lastStatus : siteDoc.last_status,
+    last_ping_at: siteDoc.lastPingAt ? siteDoc.lastPingAt.toISOString() : (siteDoc.last_ping_at || null),
+    last_status: siteDoc.lastStatus !== undefined ? siteDoc.lastStatus : (siteDoc.last_status || null),
     consecutive_fails: siteDoc.consecutiveFails !== undefined ? siteDoc.consecutiveFails : (siteDoc.consecutive_fails || 0),
-    alert_sent: siteDoc.alertSent ? 1 : 0,
-    created_at: siteDoc.createdAt ? (siteDoc.createdAt.toISOString ? siteDoc.createdAt.toISOString() : siteDoc.createdAt) : (siteDoc.created_at || null),
     uptime_24h: uptime24h,
     recent_pings: recentPings,
+    created_at: siteDoc.createdAt ? siteDoc.createdAt.toISOString() : (siteDoc.created_at || null),
   };
 }
 
-// Helper to compute 24h uptime percentage
+// Calculate 24h uptime percentage for a site
 async function calculateUptime24h(siteId) {
-  const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const total = await Ping.countDocuments({ siteId, createdAt: { $gte: twentyFourHoursAgo } });
-  if (total === 0) return 100.0;
-  const successful = await Ping.countDocuments({ siteId, ok: 1, createdAt: { $gte: twentyFourHoursAgo } });
-  return Number(((successful / total) * 100).toFixed(1));
+  try {
+    const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const pings = await Ping.find({
+      siteId,
+      createdAt: { $gte: twentyFourHoursAgo },
+    }).lean();
+
+    if (pings.length === 0) return 100.0;
+    const okPings = pings.filter(p => p.ok === 1).length;
+    return Number(((okPings / pings.length) * 100).toFixed(1));
+  } catch (err) {
+    return 100.0;
+  }
 }
 
-// GET /api/sites - List all user sites
+// GET /api/sites - List all sites belonging to the authenticated user
 router.get('/', async (req, res, next) => {
   try {
     const sites = await Site.find({ userId: req.user.id }).sort({ createdAt: -1 });
 
-    const enrichedSites = await Promise.all(
+    const formattedSites = await Promise.all(
       sites.map(async (site) => {
         const uptime24h = await calculateUptime24h(site._id);
         const pings = await Ping.find({ siteId: site._id })
@@ -102,13 +134,13 @@ router.get('/', async (req, res, next) => {
       })
     );
 
-    res.json({ sites: enrichedSites });
+    res.json({ sites: formattedSites });
   } catch (err) {
     next(err);
   }
 });
 
-// GET /api/sites/:id - Get single site with last 50 pings
+// GET /api/sites/:id - Get single site with telemetry history
 router.get('/:id', async (req, res, next) => {
   try {
     const site = await Site.findOne({ _id: req.params.id, userId: req.user.id });
@@ -142,54 +174,56 @@ router.get('/:id', async (req, res, next) => {
   }
 });
 
-// POST /api/sites - Create new site
+// POST /api/sites - Create new site (locked per user to prevent quota bypass race condition)
 router.post('/', validateBody(createSiteSchema), async (req, res, next) => {
   try {
-    const { name, url, interval_min = 10, active_from = null, active_to = null } = req.body;
+    return await withUserLock(req.user.id, async () => {
+      const { name, url, interval_min = 10, active_from = null, active_to = null } = req.body;
 
-    // Check 5 sites limit
-    const count = await Site.countDocuments({ userId: req.user.id });
-    if (count >= 5) {
-      return res.status(400).json({
-        error: 'Site limit reached. You can monitor a maximum of 5 sites on your account.',
+      // Check 5 sites limit
+      const count = await Site.countDocuments({ userId: req.user.id });
+      if (count >= 5) {
+        return res.status(400).json({
+          error: 'Site limit reached. You can monitor a maximum of 5 sites on your account.',
+        });
+      }
+
+      // SSRF Validation
+      try {
+        await validateUrlForSSRF(url);
+      } catch (ssrfErr) {
+        return res.status(400).json({
+          error: `SSRF check failed: ${ssrfErr.message}`,
+        });
+      }
+
+      // Generate unique verification token
+      const verifyToken = `sleepnot_${crypto.randomBytes(16).toString('hex')}`;
+
+      const newSite = await Site.create({
+        userId: req.user.id,
+        name,
+        url,
+        intervalMin: interval_min,
+        active: true,
+        verified: false,
+        verifyToken,
+        activeFrom: active_from || null,
+        activeTo: active_to || null,
+        consecutiveFails: 0,
+        alertSent: false,
       });
-    }
 
-    // SSRF Validation
-    try {
-      await validateUrlForSSRF(url);
-    } catch (ssrfErr) {
-      return res.status(400).json({
-        error: `SSRF check failed: ${ssrfErr.message}`,
+      return res.status(201).json({
+        message: 'Site created. Please verify ownership to start monitoring.',
+        site: formatSiteJson(newSite),
+        verification_instructions: {
+          url_to_create: `${url.replace(/\/+$/, '')}/sleepnot-verify`,
+          expected_token: verifyToken,
+          method: 'GET',
+          note: 'Make this URL return the plain text token or JSON with this token.',
+        },
       });
-    }
-
-    // Generate unique verification token
-    const verifyToken = `sleepnot_${crypto.randomBytes(16).toString('hex')}`;
-
-    const newSite = await Site.create({
-      userId: req.user.id,
-      name,
-      url,
-      intervalMin: interval_min,
-      active: true,
-      verified: false,
-      verifyToken,
-      activeFrom: active_from || null,
-      activeTo: active_to || null,
-      consecutiveFails: 0,
-      alertSent: false,
-    });
-
-    res.status(201).json({
-      message: 'Site added successfully. Please verify ownership to begin monitoring.',
-      site: formatSiteJson(newSite, 100.0, []),
-      verification_instructions: {
-        url_to_create: `${url.replace(/\/+$/, '')}/sleepnot-verify`,
-        expected_response: verifyToken,
-        method: 'GET',
-        note: 'Make this URL return the plain text token or JSON with this token.',
-      },
     });
   } catch (err) {
     next(err);
@@ -248,13 +282,14 @@ router.patch('/:id/toggle', async (req, res, next) => {
     res.json({
       message: site.active ? 'Site monitoring resumed' : 'Site monitoring paused',
       active: site.active ? 1 : 0,
+      site: formatSiteJson(site),
     });
   } catch (err) {
     next(err);
   }
 });
 
-// DELETE /api/sites/:id - Delete site
+// DELETE /api/sites/:id - Delete site & all ping history
 router.delete('/:id', async (req, res, next) => {
   try {
     const site = await Site.findOne({ _id: req.params.id, userId: req.user.id });
@@ -262,18 +297,20 @@ router.delete('/:id', async (req, res, next) => {
       return res.status(404).json({ error: 'Site not found' });
     }
 
-    await Site.deleteOne({ _id: site._id });
-    // Cascade delete pings
     await Ping.deleteMany({ siteId: site._id });
+    await Site.deleteOne({ _id: site._id });
 
-    res.json({ message: 'Site deleted successfully' });
+    res.json({
+      message: `Site "${site.name}" and all ping records deleted successfully.`,
+      deleted_id: site._id.toString(),
+    });
   } catch (err) {
     next(err);
   }
 });
 
-// POST /api/sites/:id/verify - Verify ownership
-router.post('/:id/verify', async (req, res, next) => {
+// POST /api/sites/:id/verify - Verify ownership by fetching /sleepnot-verify on target
+router.post('/:id/verify', verifyLimiter, async (req, res, next) => {
   try {
     const site = await Site.findOne({ _id: req.params.id, userId: req.user.id });
     if (!site) {
@@ -282,72 +319,89 @@ router.post('/:id/verify', async (req, res, next) => {
 
     if (site.verified) {
       return res.json({
-        verified: true,
-        message: 'This site is already verified and actively monitored.',
+        message: 'Site is already verified.',
+        verified: 1,
+        site: formatSiteJson(site),
       });
     }
 
-    // Determine verification target endpoint
-    const urlObj = new URL(site.url);
-    const checkUrl1 = `${site.url.replace(/\/+$/, '')}/sleepnot-verify`;
-    const checkUrl2 = `${urlObj.origin}/sleepnot-verify`;
+    const verifyUrl = `${site.url.replace(/\/+$/, '')}/sleepnot-verify`;
 
-    const candidates = [checkUrl1];
-    if (checkUrl1 !== checkUrl2) {
-      candidates.push(checkUrl2);
+    let verifyResponse;
+    try {
+      verifyResponse = await fetchSafe(verifyUrl, {
+        timeoutMs: 15000,
+        maxRedirects: 2,
+        userAgent: 'Sleepnot/1.0',
+      });
+    } catch (fetchErr) {
+      return res.status(400).json({
+        error: `Could not reach verification URL "${verifyUrl}": ${fetchErr.message}`,
+        details: 'Make sure your app is deployed and responds to GET /sleepnot-verify.',
+      });
     }
 
-    let verificationSuccess = false;
-    let lastError = null;
+    if (verifyResponse.statusCode !== 200) {
+      return res.status(400).json({
+        error: `Verification endpoint returned HTTP ${verifyResponse.statusCode}. Expected HTTP 200 with verify token.`,
+      });
+    }
 
-    for (const testUrl of candidates) {
+    const responseBody = (verifyResponse.body || '').trim();
+    let tokenFound = false;
+
+    if (responseBody === site.verifyToken) {
+      tokenFound = true;
+    } else {
       try {
-        const response = await fetchSafe(testUrl, { timeoutMs: 15000 });
-        if (response.statusCode >= 200 && response.statusCode < 400) {
-          if (response.body && response.body.includes(site.verifyToken)) {
-            verificationSuccess = true;
-            break;
-          } else {
-            lastError = `Target returned status ${response.statusCode}, but the response body did not contain token "${site.verifyToken}". Received: "${response.body.slice(0, 100)}..."`;
-          }
-        } else {
-          lastError = `Target returned HTTP status ${response.statusCode} at ${testUrl}`;
+        const json = JSON.parse(responseBody);
+        if (
+          json.token === site.verifyToken ||
+          json.verify_token === site.verifyToken ||
+          json.verification_token === site.verifyToken
+        ) {
+          tokenFound = true;
         }
-      } catch (fetchErr) {
-        lastError = `Failed to connect to ${testUrl}: ${fetchErr.message}`;
+      } catch (e) {
+        tokenFound = responseBody.includes(site.verifyToken);
       }
     }
 
-    if (!verificationSuccess) {
+    if (!tokenFound) {
       return res.status(400).json({
-        error: `Verification failed: ${lastError}`,
-        instructions: {
-          verify_url: checkUrl1,
-          expected_token: site.verifyToken,
-        },
+        error: 'Verification token mismatch.',
+        expected_token: site.verifyToken,
+        received_snippet: responseBody.slice(0, 100),
+        instructions: `Please ensure GET ${verifyUrl} returns "${site.verifyToken}" in plain text or JSON.`,
       });
     }
 
-    // Verification succeeded
     site.verified = true;
-    site.consecutiveFails = 0;
     await site.save();
 
     res.json({
-      verified: true,
-      message: 'Site verified successfully! Keep-alive pings will now run automatically.',
+      message: 'Site ownership verified successfully! Keep-alive monitoring is now active.',
+      verified: 1,
+      site: formatSiteJson(site),
     });
   } catch (err) {
     next(err);
   }
 });
 
-// POST /api/sites/:id/ping-now - Manually trigger an immediate ping
-router.post('/:id/ping-now', async (req, res, next) => {
+// POST /api/sites/:id/ping-now - Manually trigger an immediate ping (strictly requires verification)
+router.post('/:id/ping-now', pingNowLimiter, async (req, res, next) => {
   try {
     const site = await Site.findOne({ _id: req.params.id, userId: req.user.id }).populate('userId', 'email');
     if (!site) {
       return res.status(404).json({ error: 'Site not found' });
+    }
+
+    // DoS / Abuse Prevention: Unverified sites cannot be manually pinged!
+    if (!site.verified) {
+      return res.status(400).json({
+        error: 'Cannot ping an unverified site. Ownership verification is required before pings can be sent.',
+      });
     }
 
     const pingResult = await pingSite({

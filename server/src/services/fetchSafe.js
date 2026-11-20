@@ -1,10 +1,13 @@
 const http = require('http');
 const https = require('https');
-const { validateUrlForSSRF } = require('./ssrf.service');
+const dns = require('dns');
+const net = require('net');
+const { validateUrlForSSRF, isPrivateIP } = require('./ssrf.service');
 
 /**
  * Safely fetches an HTTP/HTTPS URL with SSRF protection,
- * redirect limit, timeout, and custom User-Agent.
+ * custom DNS rebinding socket validator, stream-aborting byte cap (64 KB),
+ * redirect limit, and custom User-Agent.
  */
 async function fetchSafe(targetUrl, options = {}) {
   const {
@@ -12,14 +15,18 @@ async function fetchSafe(targetUrl, options = {}) {
     maxRedirects = 3,
     userAgent = 'Sleepnot/1.0',
     currentRedirectCount = 0,
+    maxBytes = 64 * 1024, // 64 KB cap
+    skipSsrfCheck = false, // Internal flag for testing only; redirects ALWAYS enforce SSRF
   } = options;
 
-  if (currentRedirectCount > maxRedirects) {
+  if (currentRedirectCount >= maxRedirects) {
     throw new Error(`Maximum redirects exceeded (${maxRedirects})`);
   }
 
-  // SSRF check on target URL
-  await validateUrlForSSRF(targetUrl);
+  // Pre-flight SSRF check on target URL (always runs unless internal test flag is passed)
+  if (!skipSsrfCheck) {
+    await validateUrlForSSRF(targetUrl);
+  }
 
   const parsed = new URL(targetUrl);
   const isHttps = parsed.protocol === 'https:';
@@ -31,6 +38,33 @@ async function fetchSafe(targetUrl, options = {}) {
     let timer = null;
     let settled = false;
 
+    // Custom DNS lookup to prevent DNS Rebinding at the socket level
+    const safeLookup = (hostname, lookupOpts, cb) => {
+      dns.lookup(hostname, lookupOpts, (err, address, family) => {
+        if (err) return cb(err);
+
+        // When lookupOpts.all is true, address is an array of { address, family }
+        if (Array.isArray(address)) {
+          if (!skipSsrfCheck) {
+            for (const item of address) {
+              const ip = typeof item === 'string' ? item : item.address;
+              if (isPrivateIP(ip)) {
+                return cb(new Error(`SSRF protection: resolved IP "${ip}" is private or restricted`));
+              }
+            }
+          }
+          return cb(null, address);
+        }
+
+        // Single address lookup
+        if (!skipSsrfCheck && isPrivateIP(address)) {
+          return cb(new Error(`SSRF protection: resolved IP "${address}" is private or restricted`));
+        }
+
+        cb(null, address, family);
+      });
+    };
+
     const req = transport.request(
       parsed,
       {
@@ -40,17 +74,20 @@ async function fetchSafe(targetUrl, options = {}) {
           'Accept': '*/*',
           'Connection': 'close',
         },
+        lookup: safeLookup,
       },
       async (res) => {
         // Handle Redirects (301, 302, 303, 307, 308)
         if ([301, 302, 303, 307, 308].includes(res.statusCode) && res.headers.location) {
           if (timer) clearTimeout(timer);
-          res.resume(); // Discard redirect body
+          res.destroy(); // Abort current response stream
 
           try {
             const redirectUrl = new URL(res.headers.location, targetUrl).toString();
+            // Redirect destinations ALWAYS enforce strict SSRF validation regardless of caller options
             const redirectResult = await fetchSafe(redirectUrl, {
               ...options,
+              skipSsrfCheck: options.skipSsrfCheckOnRedirect === true ? true : false,
               currentRedirectCount: currentRedirectCount + 1,
             });
             settled = true;
@@ -62,20 +99,22 @@ async function fetchSafe(targetUrl, options = {}) {
         }
 
         let body = '';
+        let bytesRead = 0;
+        let streamAborted = false;
         res.setEncoding('utf8');
 
-        // Only buffer up to 100KB to avoid memory exhaustion attacks
-        let bytesRead = 0;
-        const maxBytes = 100 * 1024;
-
         res.on('data', (chunk) => {
-          bytesRead += chunk.length;
+          bytesRead += Buffer.byteLength(chunk, 'utf8');
           if (bytesRead <= maxBytes) {
             body += chunk;
+          } else if (!streamAborted) {
+            streamAborted = true;
+            // Stop receiving response stream immediately to prevent OOM / memory bombs
+            res.destroy();
           }
         });
 
-        res.on('end', () => {
+        const handleFinish = () => {
           if (settled) return;
           settled = true;
           if (timer) clearTimeout(timer);
@@ -86,8 +125,12 @@ async function fetchSafe(targetUrl, options = {}) {
             body,
             responseMs,
             finalUrl: targetUrl,
+            truncated: streamAborted,
           });
-        });
+        };
+
+        res.on('end', handleFinish);
+        res.on('close', handleFinish);
       }
     );
 

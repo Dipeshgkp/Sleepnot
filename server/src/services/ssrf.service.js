@@ -16,7 +16,7 @@ function isPrivateIPv4(ip) {
   // 10.0.0.0/8 (Private network)
   if (b0 === 10) return true;
 
-  // 127.0.0.0/8 (Loopback)
+  // 127.0.0.0/8 (Loopback: 127.0.0.0 - 127.255.255.255)
   if (b0 === 127) return true;
 
   // 100.64.0.0/10 (Carrier Grade NAT)
@@ -62,7 +62,7 @@ function isPrivateIPv4(ip) {
  * Checks if an IPv6 address is within private / loopback / link-local ranges.
  */
 function isPrivateIPv6(ip) {
-  const normalized = ip.toLowerCase();
+  const normalized = ip.toLowerCase().replace(/^\[|\]$/g, '');
 
   // Loopback (::1)
   if (normalized === '::1' || normalized === '0:0:0:0:0:0:0:1') return true;
@@ -71,13 +71,25 @@ function isPrivateIPv6(ip) {
   if (normalized === '::' || normalized === '0:0:0:0:0:0:0:0') return true;
 
   // IPv4-mapped IPv6 address (e.g. ::ffff:127.0.0.1 or ::ffff:7f00:1)
-  if (normalized.startsWith('::ffff:')) {
-    const v4Part = normalized.replace('::ffff:', '');
+  if (normalized.startsWith('::ffff:') || normalized.startsWith('0:0:0:0:0:ffff:')) {
+    const v4Part = normalized.replace(/^.*:ffff:/, '');
     if (net.isIPv4(v4Part)) {
       return isPrivateIPv4(v4Part);
     }
-    // Hex IPv4 mapped
-    return true;
+    // Hex IPv4 mapped e.g. 7f00:1 or 7f00:0001
+    const hexParts = v4Part.split(':');
+    if (hexParts.length === 2) {
+      const p1 = parseInt(hexParts[0], 16);
+      const p2 = parseInt(hexParts[1], 16);
+      if (!isNaN(p1) && !isNaN(p2)) {
+        const b0 = (p1 >> 8) & 0xff;
+        const b1 = p1 & 0xff;
+        const b2 = (p2 >> 8) & 0xff;
+        const b3 = p2 & 0xff;
+        return isPrivateIPv4(`${b0}.${b1}.${b2}.${b3}`);
+      }
+    }
+    return true; // Block unparseable IPv4-mapped
   }
 
   // Unique local address (fc00::/7: fc00:: to fdff::)
@@ -95,14 +107,19 @@ function isPrivateIPv6(ip) {
 /**
  * Determines whether an IP is considered private/restricted.
  */
-function isPrivateIP(ip) {
+function isPrivateIP(rawIp) {
+  const ip = String(rawIp).trim().replace(/^\[|\]$/g, '');
   if (net.isIPv4(ip)) {
     return isPrivateIPv4(ip);
   }
   if (net.isIPv6(ip)) {
     return isPrivateIPv6(ip);
   }
-  return true; // Unknown IP version is treated as unsafe
+  // Check if it's IPv6 with ::ffff:
+  if (ip.toLowerCase().startsWith('::ffff:') || ip.toLowerCase().includes(':ffff:')) {
+    return isPrivateIPv6(ip);
+  }
+  return true; // Unknown IP representation is treated as unsafe
 }
 
 /**
@@ -128,32 +145,42 @@ async function validateUrlForSSRF(rawUrl) {
   }
 
   const hostname = parsed.hostname.toLowerCase();
+  const cleanHost = hostname.replace(/^\[|\]$/g, '');
 
   // Reject localhost and local domain names
   if (
-    hostname === 'localhost' ||
-    hostname.endsWith('.localhost') ||
-    hostname.endsWith('.local') ||
-    hostname.endsWith('.internal') ||
-    hostname.endsWith('.arpa') ||
-    hostname.endsWith('.lan')
+    cleanHost === 'localhost' ||
+    cleanHost.endsWith('.localhost') ||
+    cleanHost.endsWith('.local') ||
+    cleanHost.endsWith('.internal') ||
+    cleanHost.endsWith('.arpa') ||
+    cleanHost.endsWith('.lan') ||
+    cleanHost.endsWith('.test') ||
+    cleanHost.endsWith('.invalid')
   ) {
-    throw new Error(`Hostname "${hostname}" is restricted (local domain)`);
+    throw new Error(`Hostname "${cleanHost}" is restricted (local domain)`);
   }
 
-  // If hostname is directly an IP address
-  if (net.isIP(hostname)) {
-    if (isPrivateIP(hostname)) {
-      throw new Error(`IP address "${hostname}" is private or restricted`);
+  // If hostname is directly an IP address (IPv4, IPv6, decimal, or hex)
+  if (net.isIP(cleanHost)) {
+    if (isPrivateIP(cleanHost)) {
+      throw new Error(`IP address "${cleanHost}" is private or restricted`);
     }
-    return { valid: true, hostname, resolvedIps: [hostname] };
+    return { valid: true, hostname, resolvedIps: [cleanHost] };
+  }
+
+  // Check IPv4-mapped IPv6 directly
+  if (cleanHost.startsWith('::ffff:') || cleanHost.includes(':ffff:')) {
+    if (isPrivateIPv6(cleanHost)) {
+      throw new Error(`IPv6-mapped address "${cleanHost}" is private or restricted`);
+    }
   }
 
   // Resolve DNS to verify all returned addresses
   try {
-    const addresses = await dns.lookup(hostname, { all: true });
+    const addresses = await dns.lookup(cleanHost, { all: true });
     if (!addresses || addresses.length === 0) {
-      throw new Error(`DNS lookup failed for host "${hostname}"`);
+      throw new Error(`DNS lookup failed for host "${cleanHost}"`);
     }
 
     const resolvedIps = addresses.map(a => a.address);
@@ -161,18 +188,18 @@ async function validateUrlForSSRF(rawUrl) {
     for (const ip of resolvedIps) {
       if (isPrivateIP(ip)) {
         throw new Error(
-          `Host "${hostname}" resolved to restricted IP address "${ip}". Access blocked by SSRF protection.`
+          `Host "${cleanHost}" resolved to restricted IP address "${ip}". Access blocked by SSRF protection.`
         );
       }
     }
 
     return { valid: true, hostname, resolvedIps };
   } catch (err) {
-    if (err.message && err.message.includes('SSRF protection')) {
+    if (err.message && err.message.includes('SSRF')) {
       throw err;
     }
     if (err.code === 'ENOTFOUND') {
-      throw new Error(`Host "${hostname}" does not exist (DNS ENOTFOUND)`);
+      throw new Error(`Host "${cleanHost}" does not exist (DNS ENOTFOUND)`);
     }
     throw err;
   }
