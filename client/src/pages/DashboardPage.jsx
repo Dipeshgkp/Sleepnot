@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { RefreshCw, AlertCircle, Zap, ShieldAlert } from 'lucide-react';
-import { getSites, toggleSite, deleteSite, pingSiteNow } from '../services/api';
+import { getSites, createSite, updateSite, toggleSite, deleteSite, pingSiteNow } from '../services/api';
 import SiteCard from '../components/SiteCard';
 import SiteFormModal from './SiteFormModal';
 import VerificationModal from '../components/VerificationModal';
@@ -47,8 +47,9 @@ export default function DashboardPage() {
     try {
       const data = await toggleSite(id);
       setSites(prev => prev.map(s => s.id === id ? data.site : s));
+      setError(null);
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to update monitor state');
+      setError(err.message || 'Failed to update monitor state');
     }
   };
 
@@ -56,8 +57,9 @@ export default function DashboardPage() {
     try {
       await deleteSite(id);
       setSites(prev => prev.filter(s => s.id !== id));
+      setError(null);
     } catch (err) {
-      alert(err.response?.data?.error || 'Failed to delete site');
+      setError(err.message || 'Failed to delete site');
     }
   };
 
@@ -65,8 +67,9 @@ export default function DashboardPage() {
     try {
       const data = await pingSiteNow(id);
       setSites(prev => prev.map(s => s.id === id ? { ...s, last_ping: data.ping, last_status: data.ping.status, last_ping_at: data.ping.created_at } : s));
+      setError(null);
     } catch (err) {
-      alert(err.response?.data?.error || 'Ping-now failed');
+      setError(err.message || 'Ping-now failed');
     }
   };
 
@@ -80,14 +83,26 @@ export default function DashboardPage() {
     setIsFormOpen(true);
   };
 
-  const handleCreateOrUpdate = (savedSite) => {
-    setSites(prev => {
-      const exists = prev.some(s => s.id === savedSite.id);
-      if (exists) {
-        return prev.map(s => s.id === savedSite.id ? savedSite : s);
+  const handleCreateOrUpdate = async (payload) => {
+    try {
+      if (editingSite) {
+        const res = await updateSite(editingSite.id, payload);
+        const saved = res.site || res;
+        setSites(prev => prev.map(s => s.id === saved.id ? saved : s));
+        setError(null);
+        return saved;
+      } else {
+        const res = await createSite(payload);
+        const saved = res.site || res;
+        setSites(prev => [saved, ...prev]);
+        setError(null);
+        return saved;
       }
-      return [savedSite, ...prev];
-    });
+    } catch (err) {
+      console.error('Failed to create or update site:', err);
+      setError(err.message || 'Failed to save site');
+      throw err;
+    }
   };
 
   const handleVerify = (verifiedSite) => {

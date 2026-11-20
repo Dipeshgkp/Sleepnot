@@ -16,7 +16,8 @@ async function request(endpoint, options = {}) {
   const data = await response.json().catch(() => ({}));
 
   if (!response.ok) {
-    const errorMsg = data.error || (data.details && data.details[0]?.message) || 'Request failed';
+    const detailMsg = (Array.isArray(data.details) && data.details[0]?.message) || (typeof data.details === 'string' ? data.details : null);
+    const errorMsg = (data.error && data.error !== 'Validation failed' ? data.error : null) || detailMsg || data.error || 'Request failed';
     const err = new Error(errorMsg);
     err.status = response.status;
     err.data = data;

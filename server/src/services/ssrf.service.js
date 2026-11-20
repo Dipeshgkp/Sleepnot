@@ -177,13 +177,30 @@ async function validateUrlForSSRF(rawUrl) {
   }
 
   // Resolve DNS to verify all returned addresses
+  let resolvedIps = [];
   try {
-    const addresses = await dns.lookup(cleanHost, { all: true });
-    if (!addresses || addresses.length === 0) {
-      throw new Error(`DNS lookup failed for host "${cleanHost}"`);
+    try {
+      const addresses = await dns.lookup(cleanHost, { all: true });
+      if (addresses && addresses.length > 0) {
+        resolvedIps = addresses
+          .map(a => (typeof a === 'string' ? a : a.address))
+          .filter(Boolean);
+      }
+    } catch (lookupErr) {
+      // Fallback: Query A and AAAA records directly for container environments with limited getaddrinfo
+      const [v4, v6] = await Promise.all([
+        dns.resolve4(cleanHost).catch(() => []),
+        dns.resolve6(cleanHost).catch(() => []),
+      ]);
+      resolvedIps = [...v4, ...v6];
+      if (resolvedIps.length === 0) {
+        throw lookupErr;
+      }
     }
 
-    const resolvedIps = addresses.map(a => a.address);
+    if (!resolvedIps || resolvedIps.length === 0) {
+      throw new Error(`DNS lookup returned no IP addresses for host "${cleanHost}"`);
+    }
 
     for (const ip of resolvedIps) {
       if (isPrivateIP(ip)) {
@@ -195,13 +212,16 @@ async function validateUrlForSSRF(rawUrl) {
 
     return { valid: true, hostname, resolvedIps };
   } catch (err) {
-    if (err.message && err.message.includes('SSRF')) {
+    if (err.message && (err.message.includes('SSRF') || err.message.includes('restricted IP') || err.message.includes('Access blocked'))) {
       throw err;
     }
     if (err.code === 'ENOTFOUND') {
       throw new Error(`Host "${cleanHost}" does not exist (DNS ENOTFOUND)`);
     }
-    throw err;
+    if (err.code === 'EAI_AGAIN') {
+      throw new Error(`DNS lookup timed out for host "${cleanHost}" (EAI_AGAIN). Please try again.`);
+    }
+    throw new Error(`Unable to verify host "${cleanHost}": ${err.message}`);
   }
 }
 

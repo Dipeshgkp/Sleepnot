@@ -17,6 +17,9 @@ router.use(authMiddleware);
 // In-memory mutex lock per user to prevent concurrent race condition bypassing the 5-site quota
 const userCreationLocks = new Map();
 
+const getUserId = (user) => (user?._id || user?.id);
+const getUserIdString = (user) => (user?.id || user?._id || '').toString();
+
 async function withUserLock(userId, fn) {
   while (userCreationLocks.has(userId)) {
     await userCreationLocks.get(userId);
@@ -111,7 +114,8 @@ async function calculateUptime24h(siteId) {
 // GET /api/sites - List all sites belonging to the authenticated user
 router.get('/', async (req, res, next) => {
   try {
-    const sites = await Site.find({ userId: req.user.id }).sort({ createdAt: -1 });
+    const userId = getUserId(req.user);
+    const sites = await Site.find({ userId }).sort({ createdAt: -1 });
 
     const formattedSites = await Promise.all(
       sites.map(async (site) => {
@@ -143,7 +147,8 @@ router.get('/', async (req, res, next) => {
 // GET /api/sites/:id - Get single site with telemetry history
 router.get('/:id', async (req, res, next) => {
   try {
-    const site = await Site.findOne({ _id: req.params.id, userId: req.user.id });
+    const userId = getUserId(req.user);
+    const site = await Site.findOne({ _id: req.params.id, userId });
     if (!site) {
       return res.status(404).json({ error: 'Site not found' });
     }
@@ -177,11 +182,13 @@ router.get('/:id', async (req, res, next) => {
 // POST /api/sites - Create new site (locked per user to prevent quota bypass race condition)
 router.post('/', validateBody(createSiteSchema), async (req, res, next) => {
   try {
-    return await withUserLock(req.user.id, async () => {
+    const userId = getUserId(req.user);
+    const userIdStr = getUserIdString(req.user);
+    return await withUserLock(userIdStr, async () => {
       const { name, url, interval_min = 10, active_from = null, active_to = null } = req.body;
 
       // Check 5 sites limit
-      const count = await Site.countDocuments({ userId: req.user.id });
+      const count = await Site.countDocuments({ userId });
       if (count >= 5) {
         return res.status(400).json({
           error: 'Site limit reached. You can monitor a maximum of 5 sites on your account.',
@@ -214,7 +221,7 @@ router.post('/', validateBody(createSiteSchema), async (req, res, next) => {
       const verifyToken = `sleepnot_${crypto.randomBytes(16).toString('hex')}`;
 
       const newSite = await Site.create({
-        userId: req.user.id,
+        userId,
         name,
         url,
         intervalMin: interval_min,
@@ -246,7 +253,8 @@ router.post('/', validateBody(createSiteSchema), async (req, res, next) => {
 // PUT /api/sites/:id - Update site
 router.put('/:id', validateBody(updateSiteSchema), async (req, res, next) => {
   try {
-    const site = await Site.findOne({ _id: req.params.id, userId: req.user.id });
+    const userId = getUserId(req.user);
+    const site = await Site.findOne({ _id: req.params.id, userId });
     if (!site) {
       return res.status(404).json({ error: 'Site not found' });
     }
@@ -297,7 +305,8 @@ router.put('/:id', validateBody(updateSiteSchema), async (req, res, next) => {
 // PATCH /api/sites/:id/toggle - Pause / resume site
 router.patch('/:id/toggle', async (req, res, next) => {
   try {
-    const site = await Site.findOne({ _id: req.params.id, userId: req.user.id });
+    const userId = getUserId(req.user);
+    const site = await Site.findOne({ _id: req.params.id, userId });
     if (!site) {
       return res.status(404).json({ error: 'Site not found' });
     }
@@ -318,7 +327,8 @@ router.patch('/:id/toggle', async (req, res, next) => {
 // DELETE /api/sites/:id - Delete site & all ping history
 router.delete('/:id', async (req, res, next) => {
   try {
-    const site = await Site.findOne({ _id: req.params.id, userId: req.user.id });
+    const userId = getUserId(req.user);
+    const site = await Site.findOne({ _id: req.params.id, userId });
     if (!site) {
       return res.status(404).json({ error: 'Site not found' });
     }
@@ -338,7 +348,8 @@ router.delete('/:id', async (req, res, next) => {
 // POST /api/sites/:id/verify - Verify ownership by fetching /sleepnot-verify on target
 router.post('/:id/verify', verifyLimiter, async (req, res, next) => {
   try {
-    const site = await Site.findOne({ _id: req.params.id, userId: req.user.id });
+    const userId = getUserId(req.user);
+    const site = await Site.findOne({ _id: req.params.id, userId });
     if (!site) {
       return res.status(404).json({ error: 'Site not found' });
     }
@@ -428,7 +439,8 @@ router.post('/:id/verify', verifyLimiter, async (req, res, next) => {
 // POST /api/sites/:id/ping-now - Manually trigger an immediate ping (strictly requires verification)
 router.post('/:id/ping-now', pingNowLimiter, async (req, res, next) => {
   try {
-    const site = await Site.findOne({ _id: req.params.id, userId: req.user.id }).populate('userId', 'email');
+    const userId = getUserId(req.user);
+    const site = await Site.findOne({ _id: req.params.id, userId }).populate('userId', 'email');
     if (!site) {
       return res.status(404).json({ error: 'Site not found' });
     }
