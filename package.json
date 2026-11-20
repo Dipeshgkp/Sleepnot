@@ -1,0 +1,12 @@
+{
+  "name": "wakeup-root",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev:server": "cd server && node src/index.js",
+    "dev:client": "cd client && npm run dev",
+    "build:client": "cd client && npm run build",
+    "start": "cd server && node src/index.js",
+    "test:db": "cd server && node -e \"require('./src/db/db.js').initDb(); console.log('DB init test passed');\""
+  }
+}

@@ -1,0 +1,216 @@
+import React, { useState, useEffect } from 'react';
+import { X, Globe, Clock, Layers, AlertCircle, Info } from 'lucide-react';
+
+export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = null }) {
+  const [name, setName] = useState('');
+  const [url, setUrl] = useState('');
+  const [intervalMin, setIntervalMin] = useState(10);
+  const [enableHours, setEnableHours] = useState(false);
+  const [activeFrom, setActiveFrom] = useState('08:00');
+  const [activeTo, setActiveTo] = useState('22:00');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (editSite) {
+      setName(editSite.name || '');
+      setUrl(editSite.url || '');
+      setIntervalMin(editSite.interval_min || 10);
+      if (editSite.active_from && editSite.active_to) {
+        setEnableHours(true);
+        setActiveFrom(editSite.active_from);
+        setActiveTo(editSite.active_to);
+      } else {
+        setEnableHours(false);
+      }
+    } else {
+      setName('');
+      setUrl('');
+      setIntervalMin(10);
+      setEnableHours(false);
+      setActiveFrom('08:00');
+      setActiveTo('22:00');
+    }
+    setError('');
+  }, [editSite, isOpen]);
+
+  if (!isOpen) return null;
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+
+    const payload = {
+      name: name.trim(),
+      url: url.trim(),
+      interval_min: Number(intervalMin),
+      active_from: enableHours ? activeFrom : null,
+      active_to: enableHours ? activeTo : null,
+    };
+
+    try {
+      await onSubmit(payload);
+      onClose();
+    } catch (err) {
+      setError(err.message || 'Failed to save site.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
+        <button
+          onClick={onClose}
+          className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition"
+        >
+          <X className="w-5 h-5" />
+        </button>
+
+        <h3 className="text-xl font-bold text-white mb-1">
+          {editSite ? 'Edit Monitored Site' : 'Add New Site'}
+        </h3>
+        <p className="text-xs text-slate-400 mb-5">
+          {editSite ? 'Update ping schedule or details' : 'Keep your deployed project alive with scheduled pings'}
+        </p>
+
+        {error && (
+          <div className="mb-4 p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-300 text-sm flex items-start gap-2.5">
+            <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+            <div className="leading-snug">{error}</div>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          {/* Site Name */}
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+              Site / Project Name
+            </label>
+            <input
+              type="text"
+              required
+              placeholder="e.g. My Portfolio API"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+            />
+          </div>
+
+          {/* Target URL */}
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5 flex items-center justify-between">
+              <span>Website URL</span>
+              <span className="text-[10px] text-slate-400 font-normal">HTTP / HTTPS only</span>
+            </label>
+            <div className="relative">
+              <Globe className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
+              <input
+                type="url"
+                required
+                placeholder="https://my-app.onrender.com"
+                value={url}
+                onChange={(e) => setUrl(e.target.value)}
+                className="w-full pl-10 pr-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+              />
+            </div>
+            {editSite && (
+              <p className="text-[11px] text-amber-400/90 mt-1 flex items-center gap-1">
+                <Info className="w-3 h-3" /> Changing URL requires re-verifying ownership.
+              </p>
+            )}
+          </div>
+
+          {/* Ping Interval */}
+          <div>
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+              Ping Interval
+            </label>
+            <div className="grid grid-cols-3 gap-2">
+              {[
+                { val: 5, label: '5 min', desc: 'Active apps' },
+                { val: 10, label: '10 min', desc: 'Recommended' },
+                { val: 14, label: '14 min', desc: 'Conservative' },
+              ].map((opt) => (
+                <button
+                  type="button"
+                  key={opt.val}
+                  onClick={() => setIntervalMin(opt.val)}
+                  className={`p-2.5 rounded-xl border text-center transition ${
+                    intervalMin === opt.val
+                      ? 'bg-indigo-600/20 border-indigo-500 text-white'
+                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                  }`}
+                >
+                  <div className="text-sm font-semibold">{opt.label}</div>
+                  <div className="text-[10px] text-slate-400">{opt.desc}</div>
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {/* Active Hours Toggle */}
+          <div className="pt-2 border-t border-slate-800/80">
+            <div className="flex items-center justify-between">
+              <div>
+                <span className="text-sm font-medium text-slate-200">Custom Active Hours</span>
+                <p className="text-xs text-slate-400">Only ping during specific hours of the day</p>
+              </div>
+              <input
+                type="checkbox"
+                id="enableHours"
+                checked={enableHours}
+                onChange={(e) => setEnableHours(e.target.checked)}
+                className="w-4 h-4 accent-indigo-600 rounded cursor-pointer"
+              />
+            </div>
+
+            {enableHours && (
+              <div className="grid grid-cols-2 gap-3 mt-3 p-3 bg-slate-950 rounded-xl border border-slate-800 animate-in fade-in">
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1">Start Time</label>
+                  <input
+                    type="time"
+                    value={activeFrom}
+                    onChange={(e) => setActiveFrom(e.target.value)}
+                    className="w-full px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-white text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs text-slate-400 mb-1">End Time</label>
+                  <input
+                    type="time"
+                    value={activeTo}
+                    onChange={(e) => setActiveTo(e.target.value)}
+                    className="w-full px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-white text-xs"
+                  />
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* Submit & Cancel */}
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-sm text-slate-300 hover:text-white rounded-lg hover:bg-slate-800 transition"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={loading}
+              className="px-5 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 rounded-lg shadow-lg shadow-indigo-600/30 transition flex items-center gap-2"
+            >
+              {loading && <span className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />}
+              {editSite ? 'Save Changes' : 'Create Site'}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
