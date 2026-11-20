@@ -133,8 +133,46 @@ async function sendSiteRecoveredAlert(site, userEmail, responseMs) {
   return sendAlertEmail({ to: userEmail, subject, text, html });
 }
 
+/**
+ * Send password reset email with secure 1-hour single-use token link.
+ */
+async function sendPasswordResetEmail(userEmail, resetToken, clientUrl) {
+  const baseUrl = clientUrl || config.APP_URL || 'http://localhost:5173';
+  const resetUrl = `${baseUrl.replace(/\/$/, '')}/reset-password?token=${resetToken}`;
+  const subject = '🔒 [Sleepnot] Reset Your Password';
+  const text = `Hello,\n\nYou recently requested to reset your password for your Sleepnot account.\nClick the link below to set a new password:\n\n${resetUrl}\n\nThis link will expire in 1 hour. If you did not make this request, you can safely ignore this email — your account remains completely secure.\n\nBest regards,\nThe Sleepnot Team`;
+
+  const html = `
+    <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; max-width: 580px; margin: 0 auto; padding: 32px 24px; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #ffffff; color: #1e293b;">
+      <div style="margin-bottom: 24px; text-align: center;">
+        <h2 style="color: #0f172a; margin: 0; font-size: 24px; letter-spacing: -0.5px;">Sleep<span style="color: #10b981;">not</span></h2>
+      </div>
+      <h3 style="color: #0f172a; margin-top: 0; font-size: 18px;">Password Reset Request</h3>
+      <p style="color: #475569; font-size: 15px; line-height: 1.6;">
+        We received a request to reset the password for your Sleepnot account (<strong>${userEmail}</strong>).
+      </p>
+      <div style="margin: 28px 0; text-align: center;">
+        <a href="${resetUrl}" style="display: inline-block; background-color: #10b981; color: #ffffff; padding: 12px 28px; border-radius: 8px; font-weight: 600; text-decoration: none; font-size: 15px; box-shadow: 0 2px 4px rgba(16, 185, 129, 0.2);">
+          Reset Password
+        </a>
+      </div>
+      <p style="color: #64748b; font-size: 13px; line-height: 1.5;">
+        Or copy and paste this URL into your browser:<br />
+        <a href="${resetUrl}" style="color: #10b981; word-break: break-all;">${resetUrl}</a>
+      </p>
+      <div style="margin-top: 28px; padding-top: 20px; border-top: 1px solid #f1f5f9; color: #94a3b8; font-size: 12px; line-height: 1.5;">
+        <p style="margin: 0;">⏱️ This single-use link is valid for <strong>1 hour</strong>. For security, all active login sessions will be invalidated after resetting your password.</p>
+        <p style="margin: 8px 0 0 0;">If you didn't request a password reset, you can safely ignore this email. No changes will be made to your account.</p>
+      </div>
+    </div>
+  `;
+
+  return sendAlertEmail({ to: userEmail, subject, text, html });
+}
+
 module.exports = {
   sendAlertEmail,
   sendSiteDownAlert,
   sendSiteRecoveredAlert,
+  sendPasswordResetEmail,
 };

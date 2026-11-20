@@ -24,6 +24,11 @@ async function authMiddleware(req, res, next) {
       return res.status(401).json({ error: 'User no longer exists.' });
     }
 
+    // Invalidate sessions issued before password was reset (tokenVersion check)
+    if (user.tokenVersion && (decoded.tokenVersion === undefined || decoded.tokenVersion < user.tokenVersion)) {
+      return res.status(401).json({ error: 'Session invalidated due to password reset. Please log in again.' });
+    }
+
     req.user = {
       id: user._id.toString(),
       _id: user._id,
