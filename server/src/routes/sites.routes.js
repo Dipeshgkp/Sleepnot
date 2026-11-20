@@ -377,14 +377,14 @@ router.post('/:id/verify', verifyLimiter, async (req, res, next) => {
     let verifyResponse;
     try {
       verifyResponse = await fetchSafe(verifyUrl, {
-        timeoutMs: 15000,
-        maxRedirects: 2,
+        timeoutMs: 65000,
+        maxRedirects: 3,
         userAgent: 'Sleepnot/1.0',
       });
     } catch (fetchErr) {
       return res.status(400).json({
         error: `Could not reach verification URL "${verifyUrl}": ${fetchErr.message}`,
-        details: 'Make sure your app is deployed and responds to GET /sleepnot-verify.',
+        details: 'Make sure your app is deployed and responds to GET /sleepnot-verify. If your instance is sleeping on Render, please allow up to 60s for cold boot.',
       });
     }
 
@@ -394,23 +394,32 @@ router.post('/:id/verify', verifyLimiter, async (req, res, next) => {
       });
     }
 
-    const responseBody = (verifyResponse.body || '').trim();
+    const rawBody = (verifyResponse.body || '').trim();
+    const cleanBody = rawBody.replace(/^["']|["']$/g, '').trim();
     let tokenFound = false;
 
-    if (responseBody === site.verifyToken) {
+    if (rawBody === site.verifyToken || cleanBody === site.verifyToken) {
       tokenFound = true;
     } else {
       try {
-        const json = JSON.parse(responseBody);
+        const json = JSON.parse(rawBody);
         if (
-          json.token === site.verifyToken ||
-          json.verify_token === site.verifyToken ||
-          json.verification_token === site.verifyToken
+          json === site.verifyToken ||
+          (typeof json === 'object' && json !== null && (
+            json.token === site.verifyToken ||
+            json.verify_token === site.verifyToken ||
+            json.verification_token === site.verifyToken ||
+            json.sleepnot === site.verifyToken
+          ))
         ) {
           tokenFound = true;
         }
       } catch (e) {
-        tokenFound = responseBody.includes(site.verifyToken);
+        // Not JSON
+      }
+
+      if (!tokenFound && rawBody.includes(site.verifyToken)) {
+        tokenFound = true;
       }
     }
 
@@ -418,12 +427,16 @@ router.post('/:id/verify', verifyLimiter, async (req, res, next) => {
       return res.status(400).json({
         error: 'Verification token mismatch.',
         expected_token: site.verifyToken,
-        received_snippet: responseBody.slice(0, 100),
+        received_snippet: rawBody.slice(0, 100),
         instructions: `Please ensure GET ${verifyUrl} returns "${site.verifyToken}" in plain text or JSON.`,
       });
     }
 
     site.verified = true;
+    site.lastStatus = 200;
+    site.lastPingAt = new Date();
+    site.consecutiveFails = 0;
+    site.alertSent = false;
     await site.save();
 
     res.json({

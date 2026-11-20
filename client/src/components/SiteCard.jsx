@@ -44,12 +44,12 @@ export default function SiteCard({
   };
 
   // Status Badge Logic
-  const isUp = site.last_status && site.last_status >= 200 && site.last_status < 400;
+  const isUp = (site.last_status && site.last_status >= 200 && site.last_status < 400) || site.status === 'online';
   const isUnverified = !site.verified;
   const isPaused = !site.active;
 
   let badge = {
-    text: 'Up',
+    text: 'Online',
     bg: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/20',
     dot: 'bg-emerald-500 dark:bg-emerald-400',
   };
@@ -72,7 +72,7 @@ export default function SiteCard({
       bg: 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-500/20',
       dot: 'bg-rose-500',
     };
-  } else if (!site.last_ping_at) {
+  } else if (!site.last_ping_at && !isUp) {
     badge = {
       text: 'Pending Ping',
       bg: 'bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-500/20',

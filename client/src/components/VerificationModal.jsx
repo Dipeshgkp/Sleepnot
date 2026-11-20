@@ -12,13 +12,13 @@ export default function VerificationModal({ site, isOpen, onClose, onVerified })
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && !verifying) {
         onClose();
       }
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  }, [isOpen, onClose, verifying]);
 
   // Lock body scroll when modal is active
   useEffect(() => {
@@ -53,19 +53,33 @@ export default function VerificationModal({ site, isOpen, onClose, onVerified })
   };
 
   const handleVerify = async () => {
+    const targetId = site.id || site._id;
+    if (!targetId) {
+      setErrorMsg('Site ID is missing');
+      return;
+    }
+
     setVerifying(true);
     setErrorMsg('');
+
     try {
-      await onVerified(site.id);
+      await onVerified(targetId);
       onClose();
     } catch (err) {
-      setErrorMsg(err.message || 'Verification failed. Make sure your server returns the token.');
+      console.error('Verification error:', err);
+      const message =
+        err.response?.data?.error ||
+        err.data?.error ||
+        err.message ||
+        'Verification failed. Make sure your server returns the token.';
+      setErrorMsg(message);
     } finally {
       setVerifying(false);
     }
   };
 
   const handleBackdropClick = (e) => {
+    if (verifying) return;
     if (e.target === e.currentTarget) {
       onClose();
     }
@@ -83,8 +97,9 @@ export default function VerificationModal({ site, isOpen, onClose, onVerified })
         <button
           onClick={onClose}
           type="button"
+          disabled={verifying}
           aria-label="Close modal"
-          className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-[#EAF5EE] dark:hover:bg-slate-800 transition cursor-pointer"
+          className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-[#EAF5EE] dark:hover:bg-slate-800 transition cursor-pointer disabled:opacity-30 disabled:cursor-not-allowed"
         >
           <X className="w-5 h-5" />
         </button>
@@ -210,11 +225,19 @@ export default function VerificationModal({ site, isOpen, onClose, onVerified })
           </div>
         </div>
 
+        {verifying && (
+          <div className="mt-4 p-3 bg-emerald-50/70 dark:bg-emerald-500/10 border border-emerald-200/80 dark:border-emerald-500/20 rounded-xl text-xs text-emerald-800 dark:text-emerald-300 flex items-center gap-2.5 animate-pulse">
+            <span className="w-3.5 h-3.5 border-2 border-emerald-600 border-t-transparent rounded-full animate-spin shrink-0" />
+            <span>Pinging verification route... Free-tier instances on Render may take up to 60s on cold start.</span>
+          </div>
+        )}
+
         <div className="mt-6 flex items-center justify-end gap-3 pt-4 border-t border-[#DCEBE2] dark:border-slate-800">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg border border-[#CFE3D6] dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-[#EAF5EE] dark:hover:bg-slate-800 transition cursor-pointer"
+            disabled={verifying}
+            className="px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg border border-[#CFE3D6] dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-[#EAF5EE] dark:hover:bg-slate-800 transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
           >
             Close
           </button>
@@ -222,7 +245,7 @@ export default function VerificationModal({ site, isOpen, onClose, onVerified })
             type="button"
             onClick={handleVerify}
             disabled={verifying}
-            className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 rounded-lg shadow-sm shadow-emerald-600/25 flex items-center gap-2 transition cursor-pointer active:scale-98"
+            className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 rounded-lg shadow-sm shadow-emerald-600/25 flex items-center gap-2 transition cursor-pointer active:scale-98 disabled:cursor-wait"
           >
             {verifying ? (
               <>

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
 import { RefreshCw, AlertCircle, Zap, ShieldAlert } from 'lucide-react';
-import { getSites, createSite, updateSite, toggleSite, deleteSite, pingSiteNow } from '../services/api';
+import { getSites, createSite, updateSite, toggleSite, deleteSite, verifySite, pingSiteNow } from '../services/api';
 import SiteCard from '../components/SiteCard';
 import SiteFormModal from './SiteFormModal';
 import VerificationModal from '../components/VerificationModal';
@@ -105,8 +105,29 @@ export default function DashboardPage() {
     }
   };
 
-  const handleVerify = (verifiedSite) => {
-    setSites(prev => prev.map(s => s.id === verifiedSite.id ? verifiedSite : s));
+  const handleVerify = async (siteOrId) => {
+    const id = typeof siteOrId === 'object' && siteOrId !== null
+      ? (siteOrId.id || siteOrId._id)
+      : siteOrId;
+
+    if (!id) throw new Error('Site ID is missing');
+
+    const res = await verifySite(id);
+    const verifiedSite = res.site || res;
+    setSites(prev => prev.map(s => {
+      if (s.id === id || s._id === id || (verifiedSite.id && s.id === verifiedSite.id)) {
+        return {
+          ...s,
+          ...verifiedSite,
+          verified: 1,
+          last_status: verifiedSite.last_status || 200,
+          status: 'online',
+        };
+      }
+      return s;
+    }));
+    setError(null);
+    return verifiedSite;
   };
 
   // ----------------------------------------------------
