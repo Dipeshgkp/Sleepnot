@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Zap, ShieldCheck, Clock, Bell, AlertTriangle, ArrowRight, Server, CheckCircle2 } from 'lucide-react';
+import { Zap, ShieldCheck, Clock, Bell, ArrowRight, Server, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import SleepnotLogo from '../components/SleepnotLogo';
 
@@ -60,28 +60,6 @@ export default function LandingPage() {
             <span className="text-slate-700 dark:text-slate-300 font-semibold text-sm">Railway</span>
             <span className="text-slate-700 dark:text-slate-300 font-semibold text-sm">Fly.io</span>
             <span className="text-slate-700 dark:text-slate-300 font-semibold text-sm">Glitch</span>
-          </div>
-        </div>
-      </section>
-
-      {/* Honest Platform Disclaimer Section (Wide 7XL Container) */}
-      <section className="py-12 bg-amber-50/60 dark:bg-amber-500/[0.03] border-b border-amber-200/80 dark:border-amber-500/10">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="p-6 sm:p-8 rounded-2xl bg-amber-50/90 dark:bg-amber-950/20 border border-amber-200 dark:border-amber-500/20 flex flex-col sm:flex-row items-start gap-4 shadow-sm dark:shadow-none">
-            <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/30 flex items-center justify-center text-amber-700 dark:text-amber-400 shrink-0">
-              <AlertTriangle className="w-5 h-5" />
-            </div>
-            <div className="text-sm leading-relaxed">
-              <h4 className="font-bold text-amber-900 dark:text-amber-300 text-base mb-1">
-                An Honest Note on Free-Tier Policies
-              </h4>
-              <p className="text-slate-700 dark:text-slate-300">
-                Some platforms (such as Render or Koyeb) discourage aggressive 24/7 keep-alive bots on free tiers to conserve server resources and encourage paid upgrades.
-              </p>
-              <p className="text-slate-600 dark:text-slate-400 mt-2 text-xs">
-                To be a good netizen, <strong>Sleepnot gives you full control</strong>: schedule pings only during daytime demo hours (so your app can rest at night), select conservative 14-minute intervals, and restrict monitoring to your own verified domains. Always review your hosting provider’s acceptable use policy!
-              </p>
-            </div>
           </div>
         </div>
       </section>
