@@ -2,11 +2,12 @@ import React from 'react';
 
 /**
  * SleepnotLogo Component
- * Renders the clean, geometric Sleepnot brand mark:
+ * Renders the clean, geometric Sleepnot brand mark matching the brand identity:
  * - Straight upright index finger tapping an emerald-green keep-alive ping dot
- * - 3 concentric signal ripple arcs on left and right
- * - Neatly stacked folded fingers and smooth outward-swooping thumb
- * - Geometric wordmark: "Sleep" (slate-navy / off-white) + "not" (emerald)
+ * - 4 concentric signal ripple arcs on left and right
+ * - Radial gradient emerald node
+ * - Smooth outward-swooping thumb and neatly folded fingers with knuckle crease accents
+ * - Geometric wordmark: "Sleep" (slate-800 / slate-100) + "not" (emerald-500)
  *
  * Supports `iconOnly` prop to render just the mark.
  */
@@ -18,76 +19,95 @@ export default function SleepnotLogo({
 }) {
   const iconContent = (
     <g className="text-slate-800 dark:text-slate-100">
-      {/* 3 Concentric Signal Ripples Left (centered at cx=34, cy=15) */}
+      <defs>
+        <radialGradient id="sleepnotNodeGlow" cx="38%" cy="35%" r="65%">
+          <stop offset="0%" stopColor="#34D399" />
+          <stop offset="65%" stopColor="#10B981" />
+          <stop offset="100%" stopColor="#059669" />
+        </radialGradient>
+      </defs>
+
+      {/* 4 Concentric Signal Ripples Left (centered at cx=40, cy=26) */}
       <path
-        d="M 26 9.5 A 8 8 0 0 0 26 20.5"
+        d="M 31.32 17.01 A 12.50 12.50 0 0 0 31.32 34.99"
         stroke="currentColor"
-        strokeWidth="2.5"
+        strokeWidth="2.4"
         strokeLinecap="round"
         fill="none"
       />
       <path
-        d="M 20 5.5 A 14 14 0 0 0 20 24.5"
+        d="M 27.84 13.41 A 17.50 17.50 0 0 0 27.84 38.59"
         stroke="currentColor"
-        strokeWidth="2.5"
+        strokeWidth="2.4"
         strokeLinecap="round"
         fill="none"
       />
       <path
-        d="M 14 1.5 A 20 20 0 0 0 14 28.5"
+        d="M 24.37 9.81 A 22.50 22.50 0 0 0 24.37 42.19"
         stroke="currentColor"
-        strokeWidth="2.5"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path
+        d="M 20.90 6.22 A 27.50 27.50 0 0 0 20.90 45.78"
+        stroke="currentColor"
+        strokeWidth="2.4"
         strokeLinecap="round"
         fill="none"
       />
 
-      {/* 3 Concentric Signal Ripples Right (centered at cx=34, cy=15) */}
+      {/* 4 Concentric Signal Ripples Right (centered at cx=40, cy=26) */}
       <path
-        d="M 42 9.5 A 8 8 0 0 1 42 20.5"
+        d="M 48.68 17.01 A 12.50 12.50 0 0 1 48.68 34.99"
         stroke="currentColor"
-        strokeWidth="2.5"
+        strokeWidth="2.4"
         strokeLinecap="round"
         fill="none"
       />
       <path
-        d="M 48 5.5 A 14 14 0 0 1 48 24.5"
+        d="M 52.16 13.41 A 17.50 17.50 0 0 1 52.16 38.59"
         stroke="currentColor"
-        strokeWidth="2.5"
+        strokeWidth="2.4"
         strokeLinecap="round"
         fill="none"
       />
       <path
-        d="M 54 1.5 A 20 20 0 0 1 54 28.5"
+        d="M 55.63 9.81 A 22.50 22.50 0 0 1 57.73 39.85"
         stroke="currentColor"
-        strokeWidth="2.5"
+        strokeWidth="2.4"
+        strokeLinecap="round"
+        fill="none"
+      />
+      <path
+        d="M 59.10 6.22 A 27.50 27.50 0 0 1 62.80 41.38"
+        stroke="currentColor"
+        strokeWidth="2.4"
         strokeLinecap="round"
         fill="none"
       />
 
-      {/* Keep-Alive Emerald Ping Node */}
-      <circle cx="34" cy="15" r="3.5" className="fill-emerald-500" />
-      <circle cx="34" cy="15" r="6" className="fill-emerald-500/20" />
+      {/* Keep-Alive Emerald Node with Radial Gradient */}
+      <circle cx="40" cy="26" r="8" fill="url(#sleepnotNodeGlow)" />
 
       {/* Crisp Geometric Pointing Hand Outline */}
       <path
-        d="M 31 22
-           C 31 18.5 37 18.5 37 22
-           L 37 33
-           C 38.5 32.5 43 33 43 36
-           C 43 39 39.5 39.5 37 39.5
-           C 39 39.5 42.5 40 42.5 43
-           C 42.5 46 39 46.5 36.5 46.5
-           C 38.5 46.5 41.5 47 41.5 50
-           C 41.5 53 38 53.5 36 53.5
-           C 35 54.5 34 58 32 59
-           C 29.5 60 26.5 59 25 56.5
-           C 24 54 22 50.5 19 47
-           C 16.5 44 17.5 40.5 20.5 40.5
-           C 23.5 40.5 26 43 27.5 45.5
-           C 29 42 31 37 31 33
-           Z"
+        d="M 36.5 48
+           L 36.5 25.5
+           A 3.5 3.5 0 0 1 43.5 25.5
+           L 43.5 38.5
+           C 43.5 36.5 48.5 36.5 48.5 39.5
+           C 48.5 39.5 54 39.5 54 43
+           C 54 43 59.5 43 59.5 47
+           L 59.5 59.5
+           C 59.5 66 52 69.5 44 69.5
+           C 36 69.5 27.5 66 25.5 59.5
+           L 18.5 48
+           C 16.5 44 20.5 41 24.5 42.5
+           C 27.5 44 31 47.5 33.5 50
+           L 36.5 48 Z"
         stroke="currentColor"
-        strokeWidth="2.5"
+        strokeWidth="2.4"
         strokeLinecap="round"
         strokeLinejoin="round"
         fill="none"
@@ -95,16 +115,16 @@ export default function SleepnotLogo({
 
       {/* Neatly Folded Finger Crease Accents */}
       <path
-        d="M 37 39.5 L 40.5 39.5"
+        d="M 43.5 42 L 48.5 42"
         stroke="currentColor"
-        strokeWidth="2.2"
+        strokeWidth="2"
         strokeLinecap="round"
         fill="none"
       />
       <path
-        d="M 36.5 46.5 L 40 46.5"
+        d="M 48.5 45.5 L 53.5 45.5"
         stroke="currentColor"
-        strokeWidth="2.2"
+        strokeWidth="2"
         strokeLinecap="round"
         fill="none"
       />
@@ -114,7 +134,7 @@ export default function SleepnotLogo({
   if (iconOnly) {
     return (
       <svg
-        viewBox="0 0 68 68"
+        viewBox="0 0 80 80"
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         className={`shrink-0 ${className}`}
@@ -128,7 +148,7 @@ export default function SleepnotLogo({
 
   return (
     <svg
-      viewBox="0 0 240 68"
+      viewBox="0 0 280 80"
       fill="none"
       xmlns="http://www.w3.org/2000/svg"
       className={`shrink-0 ${className}`}
@@ -142,11 +162,11 @@ export default function SleepnotLogo({
 
       {/* Geometric Wordmark: "Sleep" (slate) + "not" (emerald) */}
       <text
-        x="74"
-        y="44"
-        fontFamily="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif"
-        fontSize="34"
-        letterSpacing="-0.8px"
+        x="84"
+        y="51"
+        fontFamily="system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
+        fontSize="44"
+        letterSpacing="-1.2px"
       >
         <tspan className="fill-slate-800 dark:fill-slate-100 font-bold">Sleep</tspan>
         <tspan className="fill-emerald-500 font-extrabold">not</tspan>
