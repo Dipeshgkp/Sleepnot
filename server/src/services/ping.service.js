@@ -1,13 +1,13 @@
-const { getDb } = require('../db/db');
+const { Site, Ping } = require('../models');
 const { fetchSafe } = require('./fetchSafe');
 const { sendSiteDownAlert, sendSiteRecoveredAlert } = require('./email.service');
 
 /**
- * Pings a single site safely, records the result in the database,
+ * Pings a single site safely, records the result in MongoDB,
  * updates site status, and manages email alert transitions.
  */
 async function pingSite(site) {
-  const db = getDb();
+  const siteId = site._id || site.id;
   let statusCode = 0;
   let responseMs = 0;
   let ok = 0;
@@ -27,7 +27,6 @@ async function pingSite(site) {
   } catch (err) {
     errorMessage = err.message;
     responseMs = err.responseMs || 30000;
-    // If timeout or network error
     if (err.message && err.message.includes('timed out')) {
       statusCode = 504; // Gateway Timeout
     } else if (err.message && err.message.includes('SSRF protection')) {
@@ -38,33 +37,40 @@ async function pingSite(site) {
     ok = 0;
   }
 
-  // Record ping record
+  // Record ping document in MongoDB
   try {
-    db.prepare(`
-      INSERT INTO pings (site_id, status_code, response_ms, ok, created_at)
-      VALUES (?, ?, ?, ?, datetime('now'))
-    `).run(site.id, statusCode, responseMs, ok);
+    await Ping.create({
+      siteId: siteId,
+      statusCode,
+      responseMs,
+      ok,
+      createdAt: new Date(),
+    });
   } catch (dbErr) {
-    console.error(`[Ping Service] Failed to save ping for site ${site.id}:`, dbErr.message);
+    console.error(`[Ping Service] Failed to save ping for site ${siteId}:`, dbErr.message);
   }
 
   // Update site status and handle alert states
   try {
-    if (ok === 1) {
-      // Was site down with an alert previously sent?
-      const shouldSendRecovery = site.alert_sent === 1;
+    const currentAlertSent = Boolean(site.alertSent || site.alert_sent);
+    const currentFails = Number(site.consecutiveFails !== undefined ? site.consecutiveFails : (site.consecutive_fails || 0));
 
-      db.prepare(`
-        UPDATE sites
-        SET last_ping_at = datetime('now'),
-            last_status = ?,
-            consecutive_fails = 0,
-            alert_sent = 0
-        WHERE id = ?
-      `).run(statusCode, site.id);
+    if (ok === 1) {
+      const shouldSendRecovery = currentAlertSent;
+
+      await Site.updateOne(
+        { _id: siteId },
+        {
+          $set: {
+            lastPingAt: new Date(),
+            lastStatus: statusCode,
+            consecutiveFails: 0,
+            alertSent: false,
+          },
+        }
+      );
 
       if (shouldSendRecovery && site.user_email) {
-        // Send recovery alert asynchronously
         sendSiteRecoveredAlert(
           { ...site, last_status: statusCode },
           site.user_email,
@@ -72,21 +78,22 @@ async function pingSite(site) {
         ).catch(err => console.error('[Ping Service] Recovery alert error:', err));
       }
     } else {
-      const newFails = (site.consecutive_fails || 0) + 1;
-      const shouldSendDownAlert = newFails >= 3 && site.alert_sent === 0;
-      const newAlertSent = shouldSendDownAlert ? 1 : site.alert_sent;
+      const newFails = currentFails + 1;
+      const shouldSendDownAlert = newFails >= 3 && !currentAlertSent;
 
-      db.prepare(`
-        UPDATE sites
-        SET last_ping_at = datetime('now'),
-            last_status = ?,
-            consecutive_fails = ?,
-            alert_sent = ?
-        WHERE id = ?
-      `).run(statusCode, newFails, newAlertSent, site.id);
+      await Site.updateOne(
+        { _id: siteId },
+        {
+          $set: {
+            lastPingAt: new Date(),
+            lastStatus: statusCode,
+            consecutiveFails: newFails,
+            ...(shouldSendDownAlert ? { alertSent: true } : {}),
+          },
+        }
+      );
 
       if (shouldSendDownAlert && site.user_email) {
-        // Send down alert asynchronously
         sendSiteDownAlert(
           { ...site, last_status: statusCode, consecutive_fails: newFails },
           site.user_email
@@ -94,11 +101,11 @@ async function pingSite(site) {
       }
     }
   } catch (updateErr) {
-    console.error(`[Ping Service] Failed to update site status for site ${site.id}:`, updateErr.message);
+    console.error(`[Ping Service] Failed to update site status for site ${siteId}:`, updateErr.message);
   }
 
   return {
-    siteId: site.id,
+    siteId: siteId.toString(),
     url: site.url,
     statusCode,
     responseMs,

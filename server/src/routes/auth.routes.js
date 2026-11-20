@@ -2,7 +2,7 @@ const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const { z } = require('zod');
-const { getDb } = require('../db/db');
+const { User } = require('../models');
 const config = require('../config/env');
 const { authMiddleware } = require('../middleware/auth');
 const { validateBody } = require('../middleware/validate');
@@ -30,7 +30,7 @@ const COOKIE_OPTIONS = {
 
 function generateToken(user) {
   return jwt.sign(
-    { userId: user.id, email: user.email },
+    { userId: user.id || user._id.toString(), email: user.email },
     config.JWT_SECRET,
     { expiresIn: '7d' }
   );
@@ -40,35 +40,40 @@ function generateToken(user) {
 router.post('/signup', authLimiter, validateBody(signupSchema), async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    const db = getDb();
+    const normalizedEmail = email.toLowerCase().trim();
 
     // Check if user already exists
-    const existing = db.prepare('SELECT id FROM users WHERE email = ?').get(email.toLowerCase());
+    const existing = await User.findOne({ email: normalizedEmail });
     if (existing) {
       return res.status(409).json({ error: 'An account with this email already exists' });
     }
 
     const salt = await bcrypt.genSalt(10);
-    const password_hash = await bcrypt.hash(password, salt);
+    const passwordHash = await bcrypt.hash(password, salt);
 
-    const insert = db.prepare('INSERT INTO users (email, password_hash) VALUES (?, ?)');
-    const result = insert.run(email.toLowerCase(), password_hash);
+    const newUser = await User.create({
+      email: normalizedEmail,
+      passwordHash,
+    });
 
-    const newUser = {
-      id: Number(result.lastInsertRowid),
-      email: email.toLowerCase(),
-      created_at: new Date().toISOString(),
+    const safeUser = {
+      id: newUser._id.toString(),
+      email: newUser.email,
+      created_at: newUser.createdAt ? newUser.createdAt.toISOString() : new Date().toISOString(),
     };
 
-    const token = generateToken(newUser);
+    const token = generateToken(safeUser);
     res.cookie('token', token, COOKIE_OPTIONS);
 
     res.status(201).json({
       message: 'Account created successfully',
-      user: newUser,
-      token, // Also returned in body for non-browser/CLI API clients
+      user: safeUser,
+      token,
     });
   } catch (err) {
+    if (err.code === 11000) {
+      return res.status(409).json({ error: 'An account with this email already exists' });
+    }
     next(err);
   }
 });
@@ -77,22 +82,22 @@ router.post('/signup', authLimiter, validateBody(signupSchema), async (req, res,
 router.post('/login', authLimiter, validateBody(loginSchema), async (req, res, next) => {
   try {
     const { email, password } = req.body;
-    const db = getDb();
+    const normalizedEmail = email.toLowerCase().trim();
 
-    const user = db.prepare('SELECT id, email, password_hash, created_at FROM users WHERE email = ?').get(email.toLowerCase());
+    const user = await User.findOne({ email: normalizedEmail });
     if (!user) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
-    const passwordMatch = await bcrypt.compare(password, user.password_hash);
+    const passwordMatch = await bcrypt.compare(password, user.passwordHash);
     if (!passwordMatch) {
       return res.status(401).json({ error: 'Invalid email or password' });
     }
 
     const safeUser = {
-      id: user.id,
+      id: user._id.toString(),
       email: user.email,
-      created_at: user.created_at,
+      created_at: user.createdAt ? user.createdAt.toISOString() : new Date().toISOString(),
     };
 
     const token = generateToken(safeUser);

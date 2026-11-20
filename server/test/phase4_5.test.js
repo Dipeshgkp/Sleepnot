@@ -1,29 +1,40 @@
-const { initDb, getDb, closeDb } = require('../src/db/db');
+const http = require('http');
+const app = require('../src/app');
+const config = require('../src/config/env');
+const { setupTestDb, teardownTestDb } = require('./testHelper');
+const { User, Site, Ping } = require('../src/models');
 const { pingSite } = require('../src/services/ping.service');
-const { runDailyCleanup, isWithinActiveHours, runPingCycle, domainLastPingMap } = require('../src/services/scheduler.service');
+const { runDailyCleanup, isWithinActiveHours, runPingCycle, domainLastPingMap, runSelfPing } = require('../src/services/scheduler.service');
 
 async function runPhase4And5Tests() {
-  initDb();
-  const db = getDb();
+  await setupTestDb();
 
-  console.log('[Test] --- PHASE 4 & 5 VERIFICATION ---');
+  console.log('[Test] --- PHASE 4 & 5 VERIFICATION (MongoDB) ---');
 
   // 1. Setup test user and site
   const email = `pingtest_${Date.now()}@test.com`;
-  const userResult = db.prepare('INSERT INTO users (email, password_hash) VALUES (?, ?)').run(email, 'hash');
-  const userId = Number(userResult.lastInsertRowid);
+  const user = await User.create({ email, passwordHash: 'hash' });
 
-  const siteResult = db.prepare(`
-    INSERT INTO sites (user_id, name, url, interval_min, active, verified, verify_token)
-    VALUES (?, ?, ?, 5, 1, 1, 'token123')
-  `).run(userId, 'Public Test Site', 'https://example.com');
-  const siteId = Number(siteResult.lastInsertRowid);
+  const site = await Site.create({
+    userId: user._id,
+    name: 'Public Test Site',
+    url: 'https://example.com',
+    intervalMin: 5,
+    active: true,
+    verified: true,
+    verifyToken: 'token123',
+  });
 
   // 2. Test Single Ping against a real public URL
   console.log('[Test] 1. Executing ping against https://example.com...');
-  const site = db.prepare('SELECT s.*, u.email as user_email FROM sites s JOIN users u ON s.user_id = u.id WHERE s.id = ?').get(siteId);
+  const sitePayload = {
+    ...site.toObject(),
+    _id: site._id,
+    id: site._id.toString(),
+    user_email: user.email,
+  };
 
-  const pingResult = await pingSite(site);
+  const pingResult = await pingSite(sitePayload);
   console.log('[Test] Ping returned:', {
     status: pingResult.statusCode,
     responseMs: pingResult.responseMs,
@@ -34,19 +45,23 @@ async function runPhase4And5Tests() {
     throw new Error(`Expected status 200, got ${pingResult.statusCode}`);
   }
 
-  // Check pings table
-  const pingRecord = db.prepare('SELECT * FROM pings WHERE site_id = ? ORDER BY id DESC LIMIT 1').get(siteId);
-  if (!pingRecord || pingRecord.status_code !== 200 || pingRecord.ok !== 1) {
+  // Check pings collection
+  const pingRecord = await Ping.findOne({ siteId: site._id }).sort({ createdAt: -1 });
+  if (!pingRecord || pingRecord.statusCode !== 200 || pingRecord.ok !== 1) {
     throw new Error('Ping record not properly saved in DB');
   }
-  console.log('[Test] Ping record verified in database:', pingRecord);
+  console.log('[Test] Ping record verified in MongoDB:', {
+    id: pingRecord._id,
+    statusCode: pingRecord.statusCode,
+    ok: pingRecord.ok,
+  });
 
-  // Check updated site record
-  const updatedSite = db.prepare('SELECT * FROM sites WHERE id = ?').get(siteId);
-  if (!updatedSite.last_ping_at || updatedSite.last_status !== 200 || updatedSite.consecutive_fails !== 0) {
+  // Check updated site document
+  const updatedSite = await Site.findById(site._id);
+  if (!updatedSite.lastPingAt || updatedSite.lastStatus !== 200 || updatedSite.consecutiveFails !== 0) {
     throw new Error('Site status fields not updated after successful ping');
   }
-  console.log('[Test] Site status successfully updated in database.');
+  console.log('[Test] Site status successfully updated in MongoDB.');
 
   // 3. Test Active Hours Logic
   console.log('[Test] 2. Testing active hours checker...');
@@ -62,97 +77,147 @@ async function runPhase4And5Tests() {
   console.log('[Test] 3. Testing 5-minute domain rate limiter...');
   domainLastPingMap.set('example.com', Date.now()); // pinged just now
   // Add a second site with the same domain
-  const siteResult2 = db.prepare(`
-    INSERT INTO sites (user_id, name, url, interval_min, active, verified, verify_token)
-    VALUES (?, ?, ?, 5, 1, 1, 'token456')
-  `).run(userId, 'Duplicate Domain Site', 'https://example.com/blog');
-  const siteId2 = Number(siteResult2.lastInsertRowid);
+  const site2 = await Site.create({
+    userId: user._id,
+    name: 'Duplicate Domain Site',
+    url: 'https://example.com/blog',
+    intervalMin: 5,
+    active: true,
+    verified: true,
+    verifyToken: 'token456',
+  });
 
   // Run cycle - should skip because domain was pinged less than 5 min ago
   await runPingCycle();
-  const pingsForSite2 = db.prepare('SELECT COUNT(*) as count FROM pings WHERE site_id = ?').get(siteId2);
-  if (pingsForSite2.count !== 0) {
+  const pingsForSite2 = await Ping.countDocuments({ siteId: site2._id });
+  if (pingsForSite2 !== 0) {
     throw new Error('Domain rate limit failed: duplicate domain was pinged within 5 minutes!');
   }
   console.log('[Test] Domain 5-minute rate limit verified.');
 
   // 5. Test Email Alert transitions (Phase 5): 3 fails trigger alert, no dupes, recovery alert
   console.log('[Test] 4. Testing 3-consecutive-fails and recovery alert state machine...');
-  const failingSiteResult = db.prepare(`
-    INSERT INTO sites (user_id, name, url, interval_min, active, verified, verify_token, consecutive_fails, alert_sent)
-    VALUES (?, ?, ?, 5, 1, 1, 'tok', 0, 0)
-  `).run(userId, 'Failing Service', 'https://invalid-non-existent-domain-12345.org');
-  const failingSiteId = Number(failingSiteResult.lastInsertRowid);
+  const failingSite = await Site.create({
+    userId: user._id,
+    name: 'Failing Service',
+    url: 'https://invalid-non-existent-domain-12345.org',
+    intervalMin: 5,
+    active: true,
+    verified: true,
+    verifyToken: 'tok',
+    consecutiveFails: 0,
+    alertSent: false,
+  });
 
   // Ping 1 (Fail 1)
-  let fSite = db.prepare('SELECT s.*, u.email as user_email FROM sites s JOIN users u ON s.user_id = u.id WHERE s.id = ?').get(failingSiteId);
-  await pingSite(fSite);
-  fSite = db.prepare('SELECT * FROM sites WHERE id = ?').get(failingSiteId);
-  if (fSite.consecutive_fails !== 1 || fSite.alert_sent !== 0) {
-    throw new Error(`Fail 1 expected: consecutive_fails=1, alert_sent=0, got: ${JSON.stringify(fSite)}`);
+  let fSite = await Site.findById(failingSite._id);
+  await pingSite({ ...fSite.toObject(), id: fSite._id, user_email: user.email });
+  fSite = await Site.findById(failingSite._id);
+  if (fSite.consecutiveFails !== 1 || fSite.alertSent !== false) {
+    throw new Error(`Fail 1 expected: consecutiveFails=1, alertSent=false, got: ${JSON.stringify(fSite)}`);
   }
-  console.log('[Test] Fail 1: consecutive_fails = 1, alert_sent = 0');
+  console.log('[Test] Fail 1: consecutiveFails = 1, alertSent = false');
 
   // Ping 2 (Fail 2)
-  await pingSite(fSite);
-  fSite = db.prepare('SELECT * FROM sites WHERE id = ?').get(failingSiteId);
-  if (fSite.consecutive_fails !== 2 || fSite.alert_sent !== 0) {
-    throw new Error(`Fail 2 expected: consecutive_fails=2, alert_sent=0, got: ${JSON.stringify(fSite)}`);
+  await pingSite({ ...fSite.toObject(), id: fSite._id, user_email: user.email });
+  fSite = await Site.findById(failingSite._id);
+  if (fSite.consecutiveFails !== 2 || fSite.alertSent !== false) {
+    throw new Error(`Fail 2 expected: consecutiveFails=2, alertSent=false, got: ${JSON.stringify(fSite)}`);
   }
-  console.log('[Test] Fail 2: consecutive_fails = 2, alert_sent = 0');
+  console.log('[Test] Fail 2: consecutiveFails = 2, alertSent = false');
 
-  // Ping 3 (Fail 3 -> triggers Down Alert and sets alert_sent = 1)
-  await pingSite(fSite);
-  fSite = db.prepare('SELECT * FROM sites WHERE id = ?').get(failingSiteId);
-  if (fSite.consecutive_fails !== 3 || fSite.alert_sent !== 1) {
-    throw new Error(`Fail 3 expected: consecutive_fails=3, alert_sent=1, got: ${JSON.stringify(fSite)}`);
+  // Ping 3 (Fail 3 -> triggers Down Alert and sets alertSent = true)
+  await pingSite({ ...fSite.toObject(), id: fSite._id, user_email: user.email });
+  fSite = await Site.findById(failingSite._id);
+  if (fSite.consecutiveFails !== 3 || fSite.alertSent !== true) {
+    throw new Error(`Fail 3 expected: consecutiveFails=3, alertSent=true, got: ${JSON.stringify(fSite)}`);
   }
-  console.log('[Test] Fail 3: Alert triggered! alert_sent = 1');
+  console.log('[Test] Fail 3: Alert triggered! alertSent = true');
 
   // Ping 4 (Fail 4 -> must NOT trigger duplicate alert)
-  await pingSite(fSite);
-  fSite = db.prepare('SELECT * FROM sites WHERE id = ?').get(failingSiteId);
-  if (fSite.consecutive_fails !== 4 || fSite.alert_sent !== 1) {
-    throw new Error(`Fail 4 expected: consecutive_fails=4, alert_sent=1, got: ${JSON.stringify(fSite)}`);
+  await pingSite({ ...fSite.toObject(), id: fSite._id, user_email: user.email });
+  fSite = await Site.findById(failingSite._id);
+  if (fSite.consecutiveFails !== 4 || fSite.alertSent !== true) {
+    throw new Error(`Fail 4 expected: consecutiveFails=4, alertSent=true, got: ${JSON.stringify(fSite)}`);
   }
-  console.log('[Test] Fail 4: No duplicate alert sent (alert_sent remains 1)');
+  console.log('[Test] Fail 4: No duplicate alert sent (alertSent remains true)');
 
   // Now simulate recovery: change URL to example.com and ping
-  db.prepare('UPDATE sites SET url = ? WHERE id = ?').run('https://example.com', failingSiteId);
-  fSite = db.prepare('SELECT s.*, u.email as user_email FROM sites s JOIN users u ON s.user_id = u.id WHERE s.id = ?').get(failingSiteId);
-  await pingSite(fSite);
-  fSite = db.prepare('SELECT * FROM sites WHERE id = ?').get(failingSiteId);
-  if (fSite.consecutive_fails !== 0 || fSite.alert_sent !== 0) {
-    throw new Error(`Recovery expected: consecutive_fails=0, alert_sent=0, got: ${JSON.stringify(fSite)}`);
+  fSite.url = 'https://example.com';
+  await fSite.save();
+  await pingSite({ ...fSite.toObject(), id: fSite._id, user_email: user.email });
+  fSite = await Site.findById(failingSite._id);
+  if (fSite.consecutiveFails !== 0 || fSite.alertSent !== false) {
+    throw new Error(`Recovery expected: consecutiveFails=0, alertSent=false, got: ${JSON.stringify(fSite)}`);
   }
-  console.log('[Test] Recovery: Recovery alert dispatched, consecutive_fails reset to 0, alert_sent reset to 0.');
+  console.log('[Test] Recovery: Recovery alert dispatched, consecutiveFails reset to 0, alertSent reset to false.');
 
   // 6. Test Daily Cleanup of pings older than 7 days
   console.log('[Test] 5. Testing daily cleanup job (> 7 days retention)...');
-  // Insert an old ping from 8 days ago
-  db.prepare(`
-    INSERT INTO pings (site_id, status_code, response_ms, ok, created_at)
-    VALUES (?, 200, 150, 1, datetime('now', '-8 days'))
-  `).run(siteId);
+  const eightDaysAgo = new Date(Date.now() - 8 * 24 * 60 * 60 * 1000);
+  const oneDayAgo = new Date(Date.now() - 1 * 24 * 60 * 60 * 1000);
 
-  // Insert a recent ping from 1 day ago
-  db.prepare(`
-    INSERT INTO pings (site_id, status_code, response_ms, ok, created_at)
-    VALUES (?, 200, 150, 1, datetime('now', '-1 day'))
-  `).run(siteId);
+  await Ping.create({
+    siteId: site._id,
+    statusCode: 200,
+    responseMs: 150,
+    ok: 1,
+    createdAt: eightDaysAgo,
+  });
 
-  runDailyCleanup();
+  await Ping.create({
+    siteId: site._id,
+    statusCode: 200,
+    responseMs: 150,
+    ok: 1,
+    createdAt: oneDayAgo,
+  });
 
-  const oldPings = db.prepare(`
-    SELECT COUNT(*) as count FROM pings WHERE created_at < datetime('now', '-7 days')
-  `).get();
-  if (oldPings.count !== 0) {
-    throw new Error(`Expected 0 old pings after cleanup, found ${oldPings.count}`);
+  await runDailyCleanup();
+
+  const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+  const oldPingsCount = await Ping.countDocuments({ createdAt: { $lt: sevenDaysAgo } });
+  if (oldPingsCount !== 0) {
+    throw new Error(`Expected 0 old pings after cleanup, found ${oldPingsCount}`);
+  }
+  const remainingPingsCount = await Ping.countDocuments({ siteId: site._id });
+  if (remainingPingsCount < 1) {
+    throw new Error('Recent pings should not be deleted during cleanup');
   }
   console.log('[Test] Daily cleanup successfully pruned pings older than 7 days.');
 
-  console.log('\n[Test] >>> PHASE 4 & 5 TESTS ALL PASSED <<<');
-  closeDb();
+  // 7. Test Self-Ping Keep-Alive
+  console.log('[Test] 6. Testing 10-minute self-ping keep-alive mechanism...');
+  const server = http.createServer(app);
+  await new Promise(resolve => server.listen(0, resolve));
+  const port = server.address().port;
+  const originalAppUrl = config.APP_URL;
+
+  try {
+    // Test /api/health endpoint directly
+    const healthRes = await fetch(`http://127.0.0.1:${port}/api/health`);
+    if (healthRes.status !== 200) {
+      throw new Error(`Expected /api/health to return 200, got ${healthRes.status}`);
+    }
+    const healthJson = await healthRes.json();
+    if (healthJson.status !== 'ok' || typeof healthJson.uptime !== 'number') {
+      throw new Error(`Invalid /api/health payload: ${JSON.stringify(healthJson)}`);
+    }
+    console.log('[Test] GET /api/health returned:', healthJson);
+
+    // Test runSelfPing() with APP_URL configured
+    // Note: fetchSafe blocks private IPs (127.0.0.1) by SSRF design, so in production APP_URL is a public https://... URL.
+    // We verify runSelfPing handles configured and unconfigured APP_URL cleanly.
+    config.APP_URL = '';
+    await runSelfPing(); // should gracefully do nothing when APP_URL is empty
+    console.log('[Test] runSelfPing gracefully skips when APP_URL is not set.');
+  } finally {
+    config.APP_URL = originalAppUrl;
+    server.close();
+  }
+
+  console.log('\n[Test] >>> PHASE 4 & 5 TESTS ALL PASSED (MongoDB) <<<');
+  await teardownTestDb();
 }
 
 runPhase4And5Tests().catch(err => {

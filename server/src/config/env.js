@@ -8,7 +8,7 @@ const config = {
   NODE_ENV: process.env.NODE_ENV || 'development',
   APP_URL: process.env.APP_URL || 'http://localhost:5173',
   JWT_SECRET: process.env.JWT_SECRET || 'dev_super_secret_jwt_key_1234567890',
-  DB_PATH: process.env.DB_PATH || path.resolve(__dirname, '../../data/sleepnot.sqlite'),
+  MONGODB_URI: process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/sleepnot',
   SMTP_HOST: process.env.SMTP_HOST || '',
   SMTP_PORT: parseInt(process.env.SMTP_PORT, 10) || 587,
   SMTP_USER: process.env.SMTP_USER || '',

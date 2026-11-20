@@ -4,16 +4,17 @@
 
 ---
 
-> [!WARNING]
-> ### ⚠️ Critical Deployment Notice
-> **Sleepnot ITSELF must NOT be hosted on a sleeping free-tier host (e.g., Render Free Tier or Koyeb Free Instance).**
-> If the monitoring engine sleeps, it cannot ping your apps! Deploy Sleepnot on an **always-on VPS** such as **Oracle Cloud Free Tier (Always Free Compute)**, **Hetzner Cloud (€3.50/mo)**, **DigitalOcean**, or **AWS EC2 (Free Tier)**.
+> [!TIP]
+> ### 🔄 Built-in 10-Minute Self-Ping Keep-Alive
+> Deploying Sleepnot itself on Render or other free-tier platforms? Sleepnot includes a **built-in self-ping keep-alive service**. Simply set your deployed URL in `APP_URL` (e.g., `https://sleepnot.onrender.com`). Every 10 minutes, Sleepnot automatically pings its own `/api/health` endpoint with a lightweight HTTP GET request, preventing Render free-tier instances from spinning down due to inactivity!
 
 ---
 
 ## 🚀 Features
 
 - **Automated Keep-Alive Pings**: Periodic HTTP GET requests executed via `node-cron` with a 30s timeout and redirect following (up to 3 hops). Custom User-Agent: `Sleepnot/1.0`.
+- **Built-in Self-Ping Engine**: Schedules an automated keep-alive ping every 10 minutes (`*/10 * * * *`) to `${APP_URL}/api/health`, keeping Sleepnot itself awake on free-tier hosting platforms like Render.
+- **MongoDB Atlas & TTL Pruning**: Fully cloud-backed with Mongoose and MongoDB Atlas. Features a native 7-day TTL index (`expires: '7d'`) on ping logs for zero-maintenance automatic data expiration.
 - **Abuse & SSRF Protection**:
   - Resolves target hostnames via DNS.
   - Blocks local loopback (`127.0.0.0/8`, `::1`), private subnets (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), link-local/cloud metadata (`169.254.169.254`, `fe80::/10`), multicast, and broadcast addresses.
@@ -39,8 +40,6 @@
   - Dispatches a recovery notification once the site is back online.
   - Deduplicated alerting (never sends duplicate emails during continuous downtime).
   - Built-in graceful console logger fallback when SMTP is not configured.
-- **Automated Data Pruning**:
-  - Daily cleanup cron job at midnight prunes ping history older than 7 days.
 - **Modern Security & Auth**:
   - Passwords hashed with `bcryptjs`.
   - JWT tokens stored in `httpOnly` secure cookies.
@@ -53,7 +52,7 @@
 | Layer | Technology |
 |---|---|
 | **Backend** | Node.js, Express 5 |
-| **Database** | SQLite via `better-sqlite3` (WAL mode enabled) |
+| **Database** | MongoDB Atlas via `mongoose` (with native 7-day TTL index) |
 | **Scheduler** | `node-cron`, `p-limit` |
 | **Security** | `helmet`, `bcryptjs`, `jsonwebtoken`, custom SSRF DNS validator |
 | **Email** | `nodemailer` |
@@ -68,7 +67,7 @@
 ```
 ├── client/                     # React + Vite frontend
 │   ├── src/
-│   │   ├── components/         # Navbar, SiteCard, VerificationModal, Charts
+│   │   ├── components/         # Navbar, SleepnotLogo, SiteCard, VerificationModal, Charts
 │   │   ├── context/            # AuthContext, ThemeContext
 │   │   ├── pages/              # Landing, Login, Signup, Dashboard, SiteFormModal
 │   │   └── services/           # API client
@@ -76,13 +75,14 @@
 ├── server/                     # Node.js + Express backend
 │   ├── src/
 │   │   ├── config/             # Environment configuration
-│   │   ├── db/                 # SQLite schema & better-sqlite3 connection
+│   │   ├── db/                 # Mongoose connection & lifecycle events
+│   │   ├── models/             # User, Site, Ping (with 7-day TTL index)
 │   │   ├── middleware/         # Auth, validation, rate limiting, error handler
 │   │   ├── routes/             # Auth & Sites routes
-│   │   ├── services/           # Ping engine, Scheduler, SSRF shield, Nodemailer
-│   │   ├── app.js              # Express app setup & static client hosting
+│   │   ├── services/           # Ping engine, Scheduler, Self-ping, SSRF shield, Nodemailer
+│   │   ├── app.js              # Express app setup, /api/health & static client hosting
 │   │   └── index.js            # Entry point & cron bootstrapper
-│   └── test/                   # Automated end-to-end integration test suites
+│   └── test/                   # Automated integration test suites (mongodb-memory-server)
 ├── .env.example                # Sample environment variables
 └── README.md
 ```
@@ -97,9 +97,9 @@ Create a `.env` file in `/server/.env` based on `.env.example`:
 |---|---|---|
 | `PORT` | Backend HTTP listening port | `5000` |
 | `NODE_ENV` | Application environment (`development` / `production`) | `production` |
-| `APP_URL` | Frontend client origin (for CORS) | `http://localhost:5173` |
+| `APP_URL` | Public application URL (used for self-ping keep-alive & CORS) | `https://sleepnot.onrender.com` |
 | `JWT_SECRET` | Secret key for signing authentication JWTs | Min 32 character random string |
-| `DB_PATH` | File path to the SQLite database file | `./data/sleepnot.sqlite` |
+| `MONGODB_URI` | MongoDB connection URI (Atlas or local) | `mongodb+srv://user:pass@cluster.mongodb.net/sleepnot?retryWrites=true&w=majority` |
 | `SMTP_HOST` | Hostname of SMTP server (optional) | `smtp.gmail.com` |
 | `SMTP_PORT` | Port of SMTP server | `587` |
 | `SMTP_USER` | SMTP username / email address | `alerts@example.com` |
@@ -134,6 +134,13 @@ Copy `.env.example` to `server/.env`:
 ```bash
 cp .env.example server/.env
 ```
+Provide your MongoDB connection string in `server/.env`:
+```env
+MONGODB_URI=mongodb+srv://<username>:<password>@cluster.mongodb.net/sleepnot?retryWrites=true&w=majority
+JWT_SECRET=replace_with_a_super_secret_jwt_random_string_min_32_chars
+APP_URL=http://localhost:5173
+PORT=5000
+```
 
 ### 3. Build & Run
 
@@ -143,14 +150,14 @@ cp .env.example server/.env
 cd client && npm run build
 
 # Start the Node.js server (serves both API & Frontend on port 5000)
-cd ../server && node src/index.js
+cd ../server && npm start
 ```
 Now visit `http://localhost:5000`.
 
 **Option B — Independent Hot-Reloading Development Mode:**
 ```bash
 # Terminal 1: Backend
-cd server && node src/index.js
+cd server && npm start
 
 # Terminal 2: Frontend with hot module replacement
 cd client && npm run dev
@@ -161,117 +168,63 @@ Now visit Vite dev server at `http://localhost:5173`.
 
 ## 🧪 Running Integration Tests
 
-Sleepnot includes automated end-to-end integration tests:
+Sleepnot includes automated end-to-end integration tests that run against an isolated in-memory MongoDB server (`mongodb-memory-server`):
 
 ```bash
-# Run Phase 1 Database & Table Verifier
+cd server
+npm test
+```
+
+Or run individual phase tests:
+```bash
+# Phase 1: Mongoose Models & TTL Index Verification
 node server/test/phase1.test.js
 
-# Run Phase 2 Authentication & JWT Cookie Test
+# Phase 2: Authentication & JWT Cookies
 node server/test/phase2.test.js
 
-# Run Phase 3 SSRF Shield & Sites API Test
+# Phase 3: SSRF Shield & Sites API (Limit, Toggle, Ownership)
 node server/test/phase3.test.js
 
-# Run Phase 4 & 5 Ping Engine, Scheduler, Alerts & 7-Day Retention Test
+# Phase 4 & 5: Live Pings, Active Hours, Alerts, 7-Day Cleanup & 10-Min Self-Ping
 node server/test/phase4_5.test.js
 ```
 
 ---
 
-## 🌐 Production VPS Deployment (Oracle Cloud / Hetzner)
+## ☁️ Deploying to Render (Free Tier)
 
-Deploy Sleepnot to an always-on Linux VPS (Ubuntu 22.04 or 24.04 LTS).
+You can easily deploy Sleepnot as a Web Service on [Render](https://render.com) using its free tier. Sleepnot's built-in self-ping keep-alive will automatically keep your Render instance awake!
 
-### Step 1: Provision & Install Prerequisites
+### Step 1: Create a MongoDB Atlas Database
+1. Go to [MongoDB Atlas](https://www.mongodb.com/cloud/atlas) and create a free M0 cluster.
+2. Under **Network Access**, add `0.0.0.0/0` (allow access from anywhere).
+3. Under **Database Access**, create a database user and password.
+4. Click **Connect** > **Drivers** > copy your connection string (`mongodb+srv://...`).
 
-SSH into your server:
-```bash
-sudo apt update && sudo apt upgrade -y
-sudo apt install -y curl git nginx
+### Step 2: Deploy on Render
+1. Connect your GitHub repository (`https://github.com/Dipeshgkp/Sleepnot`) to Render as a **Web Service**.
+2. Configure settings:
+   - **Environment**: `Node`
+   - **Region**: Choose the closest region (e.g., Oregon, Frankfurt, Singapore)
+   - **Branch**: `main`
+   - **Build Command**:
+     ```bash
+     cd client && npm install && npm run build && cd ../server && npm install
+     ```
+   - **Start Command**:
+     ```bash
+     cd server && npm start
+     ```
+3. Set the following **Environment Variables** in the Render dashboard:
+   - `NODE_ENV`: `production`
+   - `PORT`: `10000` (Render's default)
+   - `MONGODB_URI`: your MongoDB Atlas connection string
+   - `JWT_SECRET`: a secure 32+ character random secret
+   - `APP_URL`: your Render service URL (e.g., `https://sleepnot.onrender.com`) — *this activates the 10-minute self-ping keep-alive!*
+   - *(Optional)* `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `SMTP_FROM` for email alerts.
 
-# Install Node.js 22 LTS
-curl -fsSL https://deb.nodesource.com/setup_22.x | sudo -E bash -
-sudo apt install -y nodejs
-
-# Install PM2 Process Manager
-sudo npm install -g pm2
-```
-
-### Step 2: Clone and Build Project
-
-```bash
-cd /var/www
-sudo git clone https://github.com/Dipeshgkp/Sleepnot.git sleepnot
-cd sleepnot
-
-# Install dependencies and build client
-cd client
-npm install
-npm run build
-
-cd ../server
-npm install --production
-```
-
-### Step 3: Configure Environment File
-
-```bash
-cp .env.example /var/www/sleepnot/server/.env
-nano /var/www/sleepnot/server/.env
-```
-Ensure you set:
-- `NODE_ENV=production`
-- `PORT=5000`
-- `JWT_SECRET=<strong-random-key>`
-- `DB_PATH=/var/www/sleepnot/server/data/sleepnot.sqlite`
-- `SMTP_*` credentials if email notifications are desired.
-
-### Step 4: Start Sleepnot with PM2
-
-```bash
-cd /var/www/sleepnot/server
-pm2 start src/index.js --name "sleepnot"
-pm2 save
-pm2 startup
-```
-
-### Step 5: Configure Nginx as Reverse Proxy
-
-Create `/etc/nginx/sites-available/sleepnot`:
-```nginx
-server {
-    server_name sleepnot.yourdomain.com;
-
-    location / {
-        proxy_pass http://127.0.0.1:5000;
-        proxy_http_version 1.1;
-        proxy_set_header Upgrade $http_upgrade;
-        proxy_set_header Connection 'upgrade';
-        proxy_set_header Host $host;
-        proxy_set_header X-Real-IP $remote_addr;
-        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
-        proxy_set_header X-Forwarded-Proto $scheme;
-        proxy_cache_bypass $http_upgrade;
-    }
-}
-```
-
-Enable site and reload Nginx:
-```bash
-sudo ln -s /etc/nginx/sites-available/sleepnot /etc/nginx/sites-enabled/
-sudo nginx -t
-sudo systemctl reload nginx
-```
-
-### Step 6: Install Free SSL Certificate (Certbot)
-
-```bash
-sudo apt install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d sleepnot.yourdomain.com
-```
-
-Your Sleepnot instance is now live 24/7 with automatic restarts, TLS encryption, and reliable ping execution!
+4. Click **Deploy Web Service**. Once the build finishes, your Sleepnot instance is live and keeps itself awake 24/7!
 
 ---
 

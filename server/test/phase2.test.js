@@ -1,9 +1,9 @@
 const http = require('http');
 const app = require('../src/app');
-const { initDb, closeDb } = require('../src/db/db');
+const { setupTestDb, teardownTestDb } = require('./testHelper');
 
 async function runPhase2Tests() {
-  initDb();
+  await setupTestDb();
   const server = http.createServer(app);
 
   await new Promise(resolve => server.listen(0, resolve));
@@ -16,7 +16,7 @@ async function runPhase2Tests() {
     const testPass = 'Secret123!';
 
     // 1. Test Signup
-    console.log('[Test] 1. Testing Signup...');
+    console.log('[Test] 1. Testing Signup against MongoDB...');
     const signupRes = await fetch(`${baseUrl}/api/auth/signup`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -114,10 +114,10 @@ async function runPhase2Tests() {
     }
     console.log('[Test] Logout successfully cleared cookie.');
 
-    console.log('\n[Test] >>> PHASE 2 TESTS ALL PASSED <<<');
+    console.log('\n[Test] >>> PHASE 2 TESTS ALL PASSED (MongoDB) <<<');
   } finally {
     server.close();
-    closeDb();
+    await teardownTestDb();
   }
 }
 

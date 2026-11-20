@@ -1,8 +1,8 @@
 const jwt = require('jsonwebtoken');
 const config = require('../config/env');
-const { getDb } = require('../db/db');
+const { User } = require('../models');
 
-function authMiddleware(req, res, next) {
+async function authMiddleware(req, res, next) {
   try {
     // Check httpOnly cookie first, then fallback to Authorization header
     let token = req.cookies && req.cookies.token;
@@ -19,14 +19,17 @@ function authMiddleware(req, res, next) {
       return res.status(401).json({ error: 'Invalid or expired authentication token.' });
     }
 
-    const db = getDb();
-    const user = db.prepare('SELECT id, email, created_at FROM users WHERE id = ?').get(decoded.userId);
-
+    const user = await User.findById(decoded.userId);
     if (!user) {
       return res.status(401).json({ error: 'User no longer exists.' });
     }
 
-    req.user = user;
+    req.user = {
+      id: user._id.toString(),
+      _id: user._id,
+      email: user.email,
+      created_at: user.createdAt ? user.createdAt.toISOString() : new Date().toISOString(),
+    };
     next();
   } catch (err) {
     if (err.name === 'JsonWebTokenError' || err.name === 'TokenExpiredError') {

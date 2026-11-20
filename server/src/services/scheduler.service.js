@@ -1,8 +1,10 @@
 const cron = require('node-cron');
 const pLimitModule = require('p-limit');
 const pLimit = pLimitModule.default || pLimitModule;
-const { getDb } = require('../db/db');
+const { Site, Ping } = require('../models');
 const { pingSite } = require('./ping.service');
+const { fetchSafe } = require('./fetchSafe');
+const config = require('../config/env');
 
 // Concurrency limit: 20 simultaneous pings
 const limit = pLimit(20);
@@ -48,7 +50,6 @@ function getHostname(rawUrl) {
  * Core cycle: finds sites that are due and triggers pings concurrently.
  */
 async function runPingCycle() {
-  const db = getDb();
   const now = Date.now();
   const currentTimeStr = getCurrentTimeString();
 
@@ -59,13 +60,8 @@ async function runPingCycle() {
     }
   }
 
-  // 1. Fetch all active and verified sites along with owner emails
-  const candidates = db.prepare(`
-    SELECT s.*, u.email as user_email
-    FROM sites s
-    JOIN users u ON s.user_id = u.id
-    WHERE s.active = 1 AND s.verified = 1
-  `).all();
+  // 1. Fetch all active and verified sites with owner emails from MongoDB
+  const candidates = await Site.find({ active: true, verified: true }).populate('userId', 'email');
 
   if (candidates.length === 0) {
     return;
@@ -75,16 +71,20 @@ async function runPingCycle() {
 
   for (const site of candidates) {
     // Check active hours
-    if (!isWithinActiveHours(currentTimeStr, site.active_from, site.active_to)) {
+    const activeFrom = site.activeFrom || site.active_from;
+    const activeTo = site.activeTo || site.active_to;
+    if (!isWithinActiveHours(currentTimeStr, activeFrom, activeTo)) {
       continue;
     }
 
     // Check interval due time
-    if (site.last_ping_at) {
-      const lastPingTime = new Date(site.last_ping_at + 'Z').getTime(); // sqlite UTC
+    const intervalMin = site.intervalMin || site.interval_min || 10;
+    const lastPing = site.lastPingAt || site.last_ping_at;
+    if (lastPing) {
+      const lastPingTime = new Date(lastPing).getTime();
       const minutesElapsed = (now - lastPingTime) / 60000;
       // Buffer by 20 seconds to prevent drift issues
-      if (minutesElapsed < (site.interval_min - 0.33)) {
+      if (minutesElapsed < (intervalMin - 0.33)) {
         continue;
       }
     }
@@ -101,7 +101,7 @@ async function runPingCycle() {
 
     // Site is due!
     sitesToPing.push(site);
-    // Mark domain as pinged immediately so subsequent sites for same domain wait
+    // Mark domain as pinged immediately
     domainLastPingMap.set(hostname, now);
   }
 
@@ -115,7 +115,13 @@ async function runPingCycle() {
   const pingPromises = sitesToPing.map(site => {
     return limit(async () => {
       try {
-        const result = await pingSite(site);
+        const pingPayload = {
+          ...site.toObject(),
+          _id: site._id,
+          id: site._id.toString(),
+          user_email: site.userId ? site.userId.email : null,
+        };
+        const result = await pingSite(pingPayload);
         console.log(`[Ping] Site "${site.name}" (${site.url}) => Status: ${result.statusCode}, Time: ${result.responseMs}ms, OK: ${result.ok}`);
       } catch (err) {
         console.error(`[Ping] Error pinging site ${site.name}:`, err.message);
@@ -127,41 +133,70 @@ async function runPingCycle() {
 }
 
 /**
- * Daily cleanup job: deletes pings older than 7 days.
+ * Self-ping keep-alive task:
+ * Pings own public /api/health every 10 minutes to prevent Render free-tier sleep.
  */
-function runDailyCleanup() {
+async function runSelfPing() {
+  if (!config.APP_URL) {
+    return;
+  }
+
   try {
-    const db = getDb();
-    const result = db.prepare(`
-      DELETE FROM pings WHERE created_at < datetime('now', '-7 days')
-    `).run();
-    console.log(`[Scheduler] Daily ping log cleanup: pruned ${result.changes} entries older than 7 days.`);
+    const healthUrl = `${config.APP_URL.replace(/\/+$/, '')}/api/health`;
+    const response = await fetchSafe(healthUrl, {
+      timeoutMs: 10000,
+      userAgent: 'Sleepnot/1.0',
+    });
+    console.log(`[Self-Ping] Successfully pinged ${healthUrl} => Status: ${response.statusCode} in ${response.responseMs}ms (Sleepnot is awake!)`);
   } catch (err) {
-    console.error('[Scheduler] Error during daily cleanup:', err);
+    console.warn(`[Self-Ping] Self-ping to ${config.APP_URL}/api/health failed:`, err.message);
+  }
+}
+
+/**
+ * Daily cleanup job: MongoDB TTL index auto-deletes pings,
+ * but this serves as an additional fallback pruning check.
+ */
+async function runDailyCleanup() {
+  try {
+    const sevenDaysAgo = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
+    const result = await Ping.deleteMany({ createdAt: { $lt: sevenDaysAgo } });
+    if (result.deletedCount > 0) {
+      console.log(`[Scheduler] Daily ping log cleanup: pruned ${result.deletedCount} entries older than 7 days.`);
+    }
+  } catch (err) {
+    console.error('[Scheduler] Error during daily cleanup:', err.message);
   }
 }
 
 let pingCronJob = null;
 let cleanupCronJob = null;
+let selfPingCronJob = null;
 
 function startScheduler() {
   if (pingCronJob) return;
 
   console.log('[Scheduler] Starting ping scheduler (runs every minute: * * * * *)...');
-  // Run every minute
   pingCronJob = cron.schedule('* * * * *', () => {
     runPingCycle().catch(err => {
-      console.error('[Scheduler] Error in ping cycle execution:', err);
+      console.error('[Scheduler] Error in ping cycle execution:', err.message);
     });
   });
 
+  // Self-ping cron: runs every 10 minutes (*/10 * * * *) to prevent Render from sleeping
+  if (config.APP_URL) {
+    console.log(`[Scheduler] Scheduling 10-minute self-ping keep-alive to ${config.APP_URL}/api/health (*/10 * * * *)...`);
+    selfPingCronJob = cron.schedule('*/10 * * * *', () => {
+      runSelfPing().catch(err => {
+        console.error('[Scheduler] Error in self-ping task:', err.message);
+      });
+    });
+  }
+
   // Run cleanup once daily at midnight (0 0 * * *)
   cleanupCronJob = cron.schedule('0 0 * * *', () => {
-    runDailyCleanup();
+    runDailyCleanup().catch(() => {});
   });
-
-  // Also run cleanup immediately on startup
-  runDailyCleanup();
 }
 
 function stopScheduler() {
@@ -173,6 +208,10 @@ function stopScheduler() {
     cleanupCronJob.stop();
     cleanupCronJob = null;
   }
+  if (selfPingCronJob) {
+    selfPingCronJob.stop();
+    selfPingCronJob = null;
+  }
   console.log('[Scheduler] Ping scheduler stopped.');
 }
 
@@ -180,6 +219,7 @@ module.exports = {
   startScheduler,
   stopScheduler,
   runPingCycle,
+  runSelfPing,
   runDailyCleanup,
   isWithinActiveHours,
   domainLastPingMap,

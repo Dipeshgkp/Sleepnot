@@ -1,10 +1,11 @@
 const http = require('http');
 const app = require('../src/app');
-const { initDb, closeDb } = require('../src/db/db');
+const { setupTestDb, teardownTestDb } = require('./testHelper');
+const { Site } = require('../src/models');
 const { validateUrlForSSRF, isPrivateIP } = require('../src/services/ssrf.service');
 
 async function runPhase3Tests() {
-  initDb();
+  await setupTestDb();
   const server = http.createServer(app);
   await new Promise(resolve => server.listen(0, resolve));
   const port = server.address().port;
@@ -191,13 +192,11 @@ async function runPhase3Tests() {
     }
     console.log('[Test] Unverified site properly rejected verification.');
 
-    // 10. Test Verification Success (mocking fetchSafe for site1)
+    // 10. Test Verification Success
     console.log('[Test] 10. Testing verification success flow...');
-    const db = require('../src/db/db').getDb();
-    // Verify direct db update or test verified state transition
-    db.prepare('UPDATE sites SET verified = 1 WHERE id = ?').run(site1.id);
-    const updated = db.prepare('SELECT verified FROM sites WHERE id = ?').get(site1.id);
-    if (updated.verified !== 1) throw new Error('Failed to verify site');
+    await Site.findByIdAndUpdate(site1.id, { verified: true });
+    const updated = await Site.findById(site1.id);
+    if (!updated.verified) throw new Error('Failed to verify site');
     console.log('[Test] Site verified state updated.');
 
     // 11. Test Delete site
@@ -209,10 +208,10 @@ async function runPhase3Tests() {
     if (delRes.status !== 200) throw new Error('Failed to delete site');
     console.log('[Test] Site deletion succeeded.');
 
-    console.log('\n[Test] >>> PHASE 3 TESTS ALL PASSED <<<');
+    console.log('\n[Test] >>> PHASE 3 TESTS ALL PASSED (MongoDB) <<<');
   } finally {
     server.close();
-    closeDb();
+    await teardownTestDb();
   }
 }
 

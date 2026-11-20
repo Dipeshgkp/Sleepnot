@@ -1,7 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const { z } = require('zod');
-const { getDb } = require('../db/db');
+const { Site, Ping } = require('../models');
 const { authMiddleware } = require('../middleware/auth');
 const { validateBody } = require('../middleware/validate');
 const { validateUrlForSSRF } = require('../services/ssrf.service');
@@ -44,46 +44,63 @@ const updateSiteSchema = z.object({
   }),
 });
 
-// Helper to compute 24h uptime percentage
-function calculateUptime24h(db, siteId) {
-  const row = db.prepare(`
-    SELECT 
-      COUNT(*) as total,
-      SUM(CASE WHEN ok = 1 THEN 1 ELSE 0 END) as successful
-    FROM pings
-    WHERE site_id = ? AND created_at >= datetime('now', '-24 hours')
-  `).get(siteId);
+// Helper to format site document for frontend compatibility
+function formatSiteJson(siteDoc, uptime24h = 100.0, recentPings = []) {
+  return {
+    id: siteDoc._id ? siteDoc._id.toString() : siteDoc.id,
+    user_id: siteDoc.userId ? siteDoc.userId.toString() : siteDoc.user_id,
+    name: siteDoc.name,
+    url: siteDoc.url,
+    interval_min: siteDoc.intervalMin !== undefined ? siteDoc.intervalMin : siteDoc.interval_min,
+    active: siteDoc.active ? 1 : 0,
+    verified: siteDoc.verified ? 1 : 0,
+    verify_token: siteDoc.verifyToken || siteDoc.verify_token,
+    active_from: siteDoc.activeFrom !== undefined ? siteDoc.activeFrom : siteDoc.active_from,
+    active_to: siteDoc.activeTo !== undefined ? siteDoc.activeTo : siteDoc.active_to,
+    last_ping_at: siteDoc.lastPingAt ? (siteDoc.lastPingAt.toISOString ? siteDoc.lastPingAt.toISOString() : siteDoc.lastPingAt) : (siteDoc.last_ping_at || null),
+    last_status: siteDoc.lastStatus !== undefined ? siteDoc.lastStatus : siteDoc.last_status,
+    consecutive_fails: siteDoc.consecutiveFails !== undefined ? siteDoc.consecutiveFails : (siteDoc.consecutive_fails || 0),
+    alert_sent: siteDoc.alertSent ? 1 : 0,
+    created_at: siteDoc.createdAt ? (siteDoc.createdAt.toISOString ? siteDoc.createdAt.toISOString() : siteDoc.createdAt) : (siteDoc.created_at || null),
+    uptime_24h: uptime24h,
+    recent_pings: recentPings,
+  };
+}
 
-  if (!row || row.total === 0) {
-    return 100.0; // default 100% if newly created
-  }
-  return Number(((row.successful / row.total) * 100).toFixed(1));
+// Helper to compute 24h uptime percentage
+async function calculateUptime24h(siteId) {
+  const twentyFourHoursAgo = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  const total = await Ping.countDocuments({ siteId, createdAt: { $gte: twentyFourHoursAgo } });
+  if (total === 0) return 100.0;
+  const successful = await Ping.countDocuments({ siteId, ok: 1, createdAt: { $gte: twentyFourHoursAgo } });
+  return Number(((successful / total) * 100).toFixed(1));
 }
 
 // GET /api/sites - List all user sites
-router.get('/', (req, res, next) => {
+router.get('/', async (req, res, next) => {
   try {
-    const db = getDb();
-    const sites = db.prepare(`
-      SELECT * FROM sites WHERE user_id = ? ORDER BY created_at DESC
-    `).all(req.user.id);
+    const sites = await Site.find({ userId: req.user.id }).sort({ createdAt: -1 });
 
-    const enrichedSites = sites.map(site => {
-      const uptime24h = calculateUptime24h(db, site.id);
-      const recentPings = db.prepare(`
-        SELECT id, status_code, response_ms, ok, created_at
-        FROM pings
-        WHERE site_id = ?
-        ORDER BY created_at DESC
-        LIMIT 10
-      `).all(site.id);
+    const enrichedSites = await Promise.all(
+      sites.map(async (site) => {
+        const uptime24h = await calculateUptime24h(site._id);
+        const pings = await Ping.find({ siteId: site._id })
+          .sort({ createdAt: -1 })
+          .limit(10)
+          .lean();
 
-      return {
-        ...site,
-        uptime_24h: uptime24h,
-        recent_pings: recentPings.reverse(), // ascending for mini charts
-      };
-    });
+        const formattedPings = pings.reverse().map((p) => ({
+          id: p._id.toString(),
+          site_id: p.siteId.toString(),
+          status_code: p.statusCode,
+          response_ms: p.responseMs,
+          ok: p.ok,
+          created_at: p.createdAt ? p.createdAt.toISOString() : null,
+        }));
+
+        return formatSiteJson(site, uptime24h, formattedPings);
+      })
+    );
 
     res.json({ sites: enrichedSites });
   } catch (err) {
@@ -92,29 +109,32 @@ router.get('/', (req, res, next) => {
 });
 
 // GET /api/sites/:id - Get single site with last 50 pings
-router.get('/:id', (req, res, next) => {
+router.get('/:id', async (req, res, next) => {
   try {
-    const db = getDb();
-    const site = db.prepare('SELECT * FROM sites WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
-
+    const site = await Site.findOne({ _id: req.params.id, userId: req.user.id });
     if (!site) {
       return res.status(404).json({ error: 'Site not found' });
     }
 
-    const uptime24h = calculateUptime24h(db, site.id);
-    const pings = db.prepare(`
-      SELECT id, status_code, response_ms, ok, created_at
-      FROM pings
-      WHERE site_id = ?
-      ORDER BY created_at DESC
-      LIMIT 50
-    `).all(site.id);
+    const uptime24h = await calculateUptime24h(site._id);
+    const pings = await Ping.find({ siteId: site._id })
+      .sort({ createdAt: -1 })
+      .limit(50)
+      .lean();
+
+    const formattedPings = pings.reverse().map((p) => ({
+      id: p._id.toString(),
+      site_id: p.siteId.toString(),
+      status_code: p.statusCode,
+      response_ms: p.responseMs,
+      ok: p.ok,
+      created_at: p.createdAt ? p.createdAt.toISOString() : null,
+    }));
 
     res.json({
       site: {
-        ...site,
-        uptime_24h: uptime24h,
-        pings: pings.reverse(), // ascending for chart display
+        ...formatSiteJson(site, uptime24h, formattedPings),
+        pings: formattedPings,
       },
     });
   } catch (err) {
@@ -125,12 +145,11 @@ router.get('/:id', (req, res, next) => {
 // POST /api/sites - Create new site
 router.post('/', validateBody(createSiteSchema), async (req, res, next) => {
   try {
-    const db = getDb();
     const { name, url, interval_min = 10, active_from = null, active_to = null } = req.body;
 
     // Check 5 sites limit
-    const countRow = db.prepare('SELECT COUNT(*) as count FROM sites WHERE user_id = ?').get(req.user.id);
-    if (countRow.count >= 5) {
+    const count = await Site.countDocuments({ userId: req.user.id });
+    if (count >= 5) {
       return res.status(400).json({
         error: 'Site limit reached. You can monitor a maximum of 5 sites on your account.',
       });
@@ -148,30 +167,23 @@ router.post('/', validateBody(createSiteSchema), async (req, res, next) => {
     // Generate unique verification token
     const verifyToken = `sleepnot_${crypto.randomBytes(16).toString('hex')}`;
 
-    const insert = db.prepare(`
-      INSERT INTO sites (user_id, name, url, interval_min, active, verified, verify_token, active_from, active_to, consecutive_fails)
-      VALUES (?, ?, ?, ?, 1, 0, ?, ?, ?, 0)
-    `);
-
-    const result = insert.run(
-      req.user.id,
+    const newSite = await Site.create({
+      userId: req.user.id,
       name,
       url,
-      interval_min,
+      intervalMin: interval_min,
+      active: true,
+      verified: false,
       verifyToken,
-      active_from || null,
-      active_to || null
-    );
-
-    const newSite = db.prepare('SELECT * FROM sites WHERE id = ?').get(result.lastInsertRowid);
+      activeFrom: active_from || null,
+      activeTo: active_to || null,
+      consecutiveFails: 0,
+      alertSent: false,
+    });
 
     res.status(201).json({
       message: 'Site added successfully. Please verify ownership to begin monitoring.',
-      site: {
-        ...newSite,
-        uptime_24h: 100.0,
-        recent_pings: [],
-      },
+      site: formatSiteJson(newSite, 100.0, []),
       verification_instructions: {
         url_to_create: `${url.replace(/\/+$/, '')}/sleepnot-verify`,
         expected_response: verifyToken,
@@ -187,15 +199,12 @@ router.post('/', validateBody(createSiteSchema), async (req, res, next) => {
 // PUT /api/sites/:id - Update site
 router.put('/:id', validateBody(updateSiteSchema), async (req, res, next) => {
   try {
-    const db = getDb();
-    const site = db.prepare('SELECT * FROM sites WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
+    const site = await Site.findOne({ _id: req.params.id, userId: req.user.id });
     if (!site) {
       return res.status(404).json({ error: 'Site not found' });
     }
 
     const { name, url, interval_min, active_from, active_to } = req.body;
-    let newVerified = site.verified;
-    let newVerifyToken = site.verify_token;
 
     // If URL changed, validate SSRF and require re-verification
     if (url && url !== site.url) {
@@ -204,37 +213,21 @@ router.put('/:id', validateBody(updateSiteSchema), async (req, res, next) => {
       } catch (ssrfErr) {
         return res.status(400).json({ error: `SSRF check failed: ${ssrfErr.message}` });
       }
-      newVerified = 0; // reset verification status
-      newVerifyToken = `sleepnot_${crypto.randomBytes(16).toString('hex')}`;
+      site.verified = false;
+      site.verifyToken = `sleepnot_${crypto.randomBytes(16).toString('hex')}`;
+      site.url = url;
     }
 
-    const updatedName = name !== undefined ? name : site.name;
-    const updatedUrl = url !== undefined ? url : site.url;
-    const updatedInterval = interval_min !== undefined ? interval_min : site.interval_min;
-    const updatedFrom = active_from !== undefined ? active_from : site.active_from;
-    const updatedTo = active_to !== undefined ? active_to : site.active_to;
+    if (name !== undefined) site.name = name;
+    if (interval_min !== undefined) site.intervalMin = interval_min;
+    if (active_from !== undefined) site.activeFrom = active_from || null;
+    if (active_to !== undefined) site.activeTo = active_to || null;
 
-    db.prepare(`
-      UPDATE sites
-      SET name = ?, url = ?, interval_min = ?, active_from = ?, active_to = ?, verified = ?, verify_token = ?
-      WHERE id = ? AND user_id = ?
-    `).run(
-      updatedName,
-      updatedUrl,
-      updatedInterval,
-      updatedFrom || null,
-      updatedTo || null,
-      newVerified,
-      newVerifyToken,
-      site.id,
-      req.user.id
-    );
-
-    const updatedSite = db.prepare('SELECT * FROM sites WHERE id = ?').get(site.id);
+    await site.save();
 
     res.json({
       message: 'Site updated successfully',
-      site: updatedSite,
+      site: formatSiteJson(site),
     });
   } catch (err) {
     next(err);
@@ -242,20 +235,19 @@ router.put('/:id', validateBody(updateSiteSchema), async (req, res, next) => {
 });
 
 // PATCH /api/sites/:id/toggle - Pause / resume site
-router.patch('/:id/toggle', (req, res, next) => {
+router.patch('/:id/toggle', async (req, res, next) => {
   try {
-    const db = getDb();
-    const site = db.prepare('SELECT * FROM sites WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
+    const site = await Site.findOne({ _id: req.params.id, userId: req.user.id });
     if (!site) {
       return res.status(404).json({ error: 'Site not found' });
     }
 
-    const newActiveState = site.active ? 0 : 1;
-    db.prepare('UPDATE sites SET active = ? WHERE id = ?').run(newActiveState, site.id);
+    site.active = !site.active;
+    await site.save();
 
     res.json({
-      message: newActiveState ? 'Site monitoring resumed' : 'Site monitoring paused',
-      active: newActiveState,
+      message: site.active ? 'Site monitoring resumed' : 'Site monitoring paused',
+      active: site.active ? 1 : 0,
     });
   } catch (err) {
     next(err);
@@ -263,15 +255,17 @@ router.patch('/:id/toggle', (req, res, next) => {
 });
 
 // DELETE /api/sites/:id - Delete site
-router.delete('/:id', (req, res, next) => {
+router.delete('/:id', async (req, res, next) => {
   try {
-    const db = getDb();
-    const site = db.prepare('SELECT * FROM sites WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
+    const site = await Site.findOne({ _id: req.params.id, userId: req.user.id });
     if (!site) {
       return res.status(404).json({ error: 'Site not found' });
     }
 
-    db.prepare('DELETE FROM sites WHERE id = ?').run(site.id);
+    await Site.deleteOne({ _id: site._id });
+    // Cascade delete pings
+    await Ping.deleteMany({ siteId: site._id });
+
     res.json({ message: 'Site deleted successfully' });
   } catch (err) {
     next(err);
@@ -281,8 +275,7 @@ router.delete('/:id', (req, res, next) => {
 // POST /api/sites/:id/verify - Verify ownership
 router.post('/:id/verify', async (req, res, next) => {
   try {
-    const db = getDb();
-    const site = db.prepare('SELECT * FROM sites WHERE id = ? AND user_id = ?').get(req.params.id, req.user.id);
+    const site = await Site.findOne({ _id: req.params.id, userId: req.user.id });
     if (!site) {
       return res.status(404).json({ error: 'Site not found' });
     }
@@ -296,9 +289,7 @@ router.post('/:id/verify', async (req, res, next) => {
 
     // Determine verification target endpoint
     const urlObj = new URL(site.url);
-    // Path 1: Append /sleepnot-verify to the provided url
     const checkUrl1 = `${site.url.replace(/\/+$/, '')}/sleepnot-verify`;
-    // Path 2: Origin root /sleepnot-verify if site.url had a subpath
     const checkUrl2 = `${urlObj.origin}/sleepnot-verify`;
 
     const candidates = [checkUrl1];
@@ -308,19 +299,16 @@ router.post('/:id/verify', async (req, res, next) => {
 
     let verificationSuccess = false;
     let lastError = null;
-    let testedUrl = '';
 
     for (const testUrl of candidates) {
-      testedUrl = testUrl;
       try {
         const response = await fetchSafe(testUrl, { timeoutMs: 15000 });
         if (response.statusCode >= 200 && response.statusCode < 400) {
-          // Check if token exists in response body
-          if (response.body && response.body.includes(site.verify_token)) {
+          if (response.body && response.body.includes(site.verifyToken)) {
             verificationSuccess = true;
             break;
           } else {
-            lastError = `Target returned status ${response.statusCode}, but the response body did not contain token "${site.verify_token}". Received: "${response.body.slice(0, 100)}..."`;
+            lastError = `Target returned status ${response.statusCode}, but the response body did not contain token "${site.verifyToken}". Received: "${response.body.slice(0, 100)}..."`;
           }
         } else {
           lastError = `Target returned HTTP status ${response.statusCode} at ${testUrl}`;
@@ -335,13 +323,15 @@ router.post('/:id/verify', async (req, res, next) => {
         error: `Verification failed: ${lastError}`,
         instructions: {
           verify_url: checkUrl1,
-          expected_token: site.verify_token,
+          expected_token: site.verifyToken,
         },
       });
     }
 
     // Verification succeeded
-    db.prepare('UPDATE sites SET verified = 1, consecutive_fails = 0 WHERE id = ?').run(site.id);
+    site.verified = true;
+    site.consecutiveFails = 0;
+    await site.save();
 
     res.json({
       verified: true,
@@ -355,38 +345,38 @@ router.post('/:id/verify', async (req, res, next) => {
 // POST /api/sites/:id/ping-now - Manually trigger an immediate ping
 router.post('/:id/ping-now', async (req, res, next) => {
   try {
-    const db = getDb();
-    const site = db.prepare(`
-      SELECT s.*, u.email as user_email
-      FROM sites s
-      JOIN users u ON s.user_id = u.id
-      WHERE s.id = ? AND s.user_id = ?
-    `).get(req.params.id, req.user.id);
-
+    const site = await Site.findOne({ _id: req.params.id, userId: req.user.id }).populate('userId', 'email');
     if (!site) {
       return res.status(404).json({ error: 'Site not found' });
     }
 
-    const pingResult = await pingSite(site);
+    const pingResult = await pingSite({
+      ...site.toObject(),
+      _id: site._id,
+      id: site._id.toString(),
+      user_email: site.userId ? site.userId.email : null,
+    });
 
-    const updatedSite = db.prepare('SELECT * FROM sites WHERE id = ?').get(site.id);
-    const uptime24h = calculateUptime24h(db, site.id);
-    const pings = db.prepare(`
-      SELECT id, status_code, response_ms, ok, created_at
-      FROM pings
-      WHERE site_id = ?
-      ORDER BY created_at DESC
-      LIMIT 10
-    `).all(site.id);
+    const updatedSite = await Site.findById(site._id);
+    const uptime24h = await calculateUptime24h(site._id);
+    const pings = await Ping.find({ siteId: site._id })
+      .sort({ createdAt: -1 })
+      .limit(10)
+      .lean();
+
+    const formattedPings = pings.reverse().map((p) => ({
+      id: p._id.toString(),
+      site_id: p.siteId.toString(),
+      status_code: p.statusCode,
+      response_ms: p.responseMs,
+      ok: p.ok,
+      created_at: p.createdAt ? p.createdAt.toISOString() : null,
+    }));
 
     res.json({
       message: 'Ping executed',
       result: pingResult,
-      site: {
-        ...updatedSite,
-        uptime_24h: uptime24h,
-        recent_pings: pings.reverse(),
-      },
+      site: formatSiteJson(updatedSite, uptime24h, formattedPings),
     });
   } catch (err) {
     next(err);

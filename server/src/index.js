@@ -1,32 +1,42 @@
 const app = require('./app');
 const config = require('./config/env');
-const { initDb } = require('./db/db');
+const { connectDb, closeDb } = require('./db/db');
 const { startScheduler, stopScheduler } = require('./services/scheduler.service');
 
-// Initialize database
-try {
-  initDb();
-  console.log(`[DB] Database initialized successfully at ${config.DB_PATH}`);
-} catch (err) {
-  console.error('[DB] Fatal error initializing database:', err);
-  process.exit(1);
+async function start() {
+  try {
+    await connectDb();
+  } catch (err) {
+    console.error('[DB] Failed to connect to MongoDB on boot:', err.message);
+    if (config.NODE_ENV === 'production') {
+      process.exit(1);
+    }
+  }
+
+  // Start background cron jobs (ping engine, self-ping & cleanup)
+  startScheduler();
+
+  const server = app.listen(config.PORT, () => {
+    console.log(`[Server] Sleepnot backend listening on port ${config.PORT} (env: ${config.NODE_ENV})`);
+  });
+
+  // Graceful shutdown
+  const shutdown = async () => {
+    console.log('[Server] Shutting down gracefully...');
+    stopScheduler();
+    await closeDb();
+    server.close(() => {
+      console.log('[Server] Closed remaining HTTP connections.');
+      process.exit(0);
+    });
+  };
+
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
+
+  return server;
 }
 
-// Start background cron jobs (ping engine & daily cleanup)
-startScheduler();
+start();
 
-const server = app.listen(config.PORT, () => {
-  console.log(`[Server] Sleepnot backend listening on port ${config.PORT} (env: ${config.NODE_ENV})`);
-});
-
-// Graceful shutdown
-process.on('SIGTERM', () => {
-  console.log('[Server] SIGTERM received, shutting down gracefully...');
-  stopScheduler();
-  server.close(() => {
-    console.log('[Server] Closed remaining connections.');
-    process.exit(0);
-  });
-});
-
-module.exports = server;
+module.exports = app;
