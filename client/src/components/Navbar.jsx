@@ -36,7 +36,7 @@ export default function Navbar() {
             {isDark ? (
               <Sun className="w-4 h-4 text-amber-400" />
             ) : (
-              <Moon className="w-4 h-4 text-indigo-600" />
+              <Moon className="w-4 h-4 text-emerald-600" />
             )}
           </button>
 
@@ -46,7 +46,7 @@ export default function Navbar() {
                 to="/dashboard"
                 className="hidden sm:flex items-center gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/80 transition"
               >
-                <LayoutDashboard className="w-4 h-4 text-indigo-600 dark:text-indigo-400" />
+                <LayoutDashboard className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 Dashboard
               </Link>
 
@@ -74,7 +74,7 @@ export default function Navbar() {
               </Link>
               <Link
                 to="/signup"
-                className="text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-500 px-3.5 sm:px-4 py-1.5 rounded-lg shadow-sm shadow-indigo-600/30 transition hover:shadow-indigo-600/50"
+                className="text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-500 px-3.5 sm:px-4 py-1.5 rounded-lg shadow-sm shadow-emerald-600/30 transition hover:shadow-emerald-600/50"
               >
                 Get Started
               </Link>

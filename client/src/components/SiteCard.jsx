@@ -111,7 +111,7 @@ export default function SiteCard({
               href={site.url}
               target="_blank"
               rel="noreferrer"
-              className="text-xs text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center gap-1 mt-0.5 truncate transition font-mono"
+              className="text-xs text-slate-500 dark:text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-1 mt-0.5 truncate transition font-mono"
             >
               <Globe className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">{site.url}</span>
@@ -199,7 +199,7 @@ export default function SiteCard({
           <button
             onClick={handlePingNow}
             disabled={pinging}
-            className="p-2 rounded-lg text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-600/15 dark:hover:bg-indigo-600/25 dark:text-indigo-300 dark:border-indigo-500/30 transition flex items-center gap-1"
+            className="p-2 rounded-lg text-xs font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20 dark:text-emerald-400 dark:border-emerald-500/30 transition flex items-center gap-1"
             title="Execute ping right now"
           >
             <Zap className={`w-3.5 h-3.5 ${pinging ? 'animate-bounce text-amber-500' : ''}`} />

@@ -95,7 +95,7 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
               placeholder="e.g. My Portfolio API"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+              className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
             />
           </div>
 
@@ -113,7 +113,7 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
                 placeholder="https://my-app.onrender.com"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                className="w-full pl-10 pr-3.5 py-2.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
+                className="w-full pl-10 pr-3.5 py-2.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
               />
             </div>
             {editSite && (
@@ -140,7 +140,7 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
                   onClick={() => setIntervalMin(opt.val)}
                   className={`p-2.5 rounded-xl border text-center transition ${
                     intervalMin === opt.val
-                      ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-900 dark:text-white font-medium'
+                      ? 'bg-emerald-50 dark:bg-emerald-600/20 border-emerald-500 text-emerald-900 dark:text-white font-medium'
                       : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
                   }`}
                 >
@@ -163,7 +163,7 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
                 id="enableHours"
                 checked={enableHours}
                 onChange={(e) => setEnableHours(e.target.checked)}
-                className="w-4 h-4 accent-indigo-600 rounded cursor-pointer"
+                className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
               />
             </div>
 
@@ -203,10 +203,10 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
             <button
               type="submit"
               disabled={loading}
-              className="px-5 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 rounded-lg shadow-lg shadow-indigo-600/30 transition flex items-center gap-2"
+              className="px-5 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 rounded-lg shadow-lg shadow-emerald-600/25 transition flex items-center gap-2"
             >
               {loading && <span className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />}
-              {editSite ? 'Save Changes' : 'Create Site'}
+              {editSite ? 'Save Changes' : '+ Add Site'}
             </button>
           </div>
         </form>

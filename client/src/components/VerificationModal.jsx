@@ -63,7 +63,7 @@ export default function VerificationModal({ site, isOpen, onClose, onVerified })
           </p>
 
           {/* Target URL */}
-          <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between font-mono text-xs text-indigo-700 dark:text-indigo-300 break-all">
+          <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between font-mono text-xs text-emerald-700 dark:text-emerald-400 font-semibold break-all">
             <span>{verifyUrl}</span>
             <a
               href={verifyUrl}
@@ -100,7 +100,7 @@ export default function VerificationModal({ site, isOpen, onClose, onVerified })
                 onClick={() => setActiveTab('express')}
                 className={`text-xs px-2.5 py-1 rounded-md font-medium transition ${
                   activeTab === 'express'
-                    ? 'bg-indigo-50 dark:bg-indigo-600/20 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30'
+                    ? 'bg-emerald-50 dark:bg-emerald-600/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -110,7 +110,7 @@ export default function VerificationModal({ site, isOpen, onClose, onVerified })
                 onClick={() => setActiveTab('nextjs')}
                 className={`text-xs px-2.5 py-1 rounded-md font-medium transition ${
                   activeTab === 'nextjs'
-                    ? 'bg-indigo-50 dark:bg-indigo-600/20 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30'
+                    ? 'bg-emerald-50 dark:bg-emerald-600/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -120,7 +120,7 @@ export default function VerificationModal({ site, isOpen, onClose, onVerified })
                 onClick={() => setActiveTab('fastapi')}
                 className={`text-xs px-2.5 py-1 rounded-md font-medium transition ${
                   activeTab === 'fastapi'
-                    ? 'bg-indigo-50 dark:bg-indigo-600/20 text-indigo-700 dark:text-indigo-300 border border-indigo-200 dark:border-indigo-500/30'
+                    ? 'bg-emerald-50 dark:bg-emerald-600/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30'
                     : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
                 }`}
               >
@@ -152,7 +152,7 @@ export default function VerificationModal({ site, isOpen, onClose, onVerified })
           <button
             onClick={handleVerify}
             disabled={verifying}
-            className="px-4 py-2 text-sm font-medium text-white bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 rounded-lg shadow-md shadow-indigo-600/30 flex items-center gap-2 transition"
+            className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 rounded-lg shadow-md shadow-emerald-600/25 flex items-center gap-2 transition"
           >
             {verifying ? (
               <>

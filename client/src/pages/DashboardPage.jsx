@@ -96,7 +96,7 @@ export default function DashboardPage() {
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-900">
           <div>
             <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-3">
-              Monitored Apps
+              Monitored Sites
               <span className="text-xs font-mono font-medium px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700/60">
                 {totalSites} / 5 slots used
               </span>
@@ -113,14 +113,14 @@ export default function DashboardPage() {
               className="p-2.5 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl shadow-sm dark:shadow-none transition flex items-center gap-1.5 text-xs font-medium"
               title="Refresh status"
             >
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-indigo-600 dark:text-indigo-400' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-emerald-600 dark:text-emerald-400' : ''}`} />
               <span className="hidden sm:inline">Refresh</span>
             </button>
 
             <button
               onClick={handleOpenAdd}
               disabled={totalSites >= 5}
-              className="px-4 py-2.5 bg-indigo-600 hover:bg-indigo-500 disabled:opacity-50 text-white rounded-xl shadow-lg shadow-indigo-600/30 transition flex items-center gap-2 text-sm font-semibold"
+              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl shadow-lg shadow-emerald-600/25 transition flex items-center gap-2 text-sm font-semibold"
             >
               <Plus className="w-4 h-4" />
               <span>Add Site</span>
@@ -149,7 +149,7 @@ export default function DashboardPage() {
             </div>
             <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 p-3.5 rounded-xl shadow-sm dark:shadow-none">
               <div className="text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-wider font-medium">Verified</div>
-              <div className="text-xl font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">{verifiedCount}</div>
+              <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">{verifiedCount}</div>
             </div>
             <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 p-3.5 rounded-xl shadow-sm dark:shadow-none">
               <div className="text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-wider font-medium">Cron Engine</div>
@@ -164,7 +164,7 @@ export default function DashboardPage() {
         {/* Loading State */}
         {loading && (
           <div className="py-20 flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 gap-3">
-            <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
+            <div className="w-8 h-8 border-2 border-emerald-500 border-t-transparent rounded-full animate-spin" />
             <span className="text-sm">Loading your monitored sites...</span>
           </div>
         )}
@@ -172,7 +172,7 @@ export default function DashboardPage() {
         {/* Empty State */}
         {!loading && sites.length === 0 && (
           <div className="py-20 text-center bg-white dark:bg-slate-900/30 border border-dashed border-slate-300 dark:border-slate-800 rounded-3xl p-8 max-w-xl mx-auto shadow-sm dark:shadow-none">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-600/10 border border-indigo-200 dark:border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-4">
+            <div className="w-12 h-12 rounded-2xl bg-emerald-50 dark:bg-emerald-600/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-600 dark:text-emerald-400 flex items-center justify-center mx-auto mb-4">
               <Zap className="w-6 h-6" />
             </div>
             <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">No Monitored Sites Yet</h3>
@@ -181,10 +181,10 @@ export default function DashboardPage() {
             </p>
             <button
               onClick={handleOpenAdd}
-              className="inline-flex items-center gap-2 px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-sm font-semibold shadow-lg shadow-indigo-600/30 transition"
+              className="inline-flex items-center gap-2 px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-semibold shadow-lg shadow-emerald-600/25 transition"
             >
               <Plus className="w-4 h-4" />
-              Add Your First App
+              <span>Add Your First Site</span>
             </button>
           </div>
         )}
