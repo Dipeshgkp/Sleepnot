@@ -1,20 +1,40 @@
 import React, { useState } from 'react';
-import { Check, Copy, ShieldCheck, AlertCircle, X, ExternalLink, Code2 } from 'lucide-react';
+import { Check, Copy, ExternalLink, Code2, AlertCircle } from 'lucide-react';
+import Modal from './ui/Modal';
+import Button from './ui/Button';
+import { useToast } from '../context/ToastContext';
 
 export default function VerificationModal({ site, isOpen, onClose, onVerified }) {
-  const [copySuccess, setCopySuccess] = useState(false);
+  const [copiedToken, setCopiedToken] = useState(false);
+  const [copiedSnippet, setCopiedSnippet] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [activeTab, setActiveTab] = useState('express');
+
+  const toast = useToast();
 
   if (!isOpen || !site) return null;
 
   const verifyUrl = `${site.url.replace(/\/+$/, '')}/sleepnot-verify`;
 
-  const copyToClipboard = (text) => {
-    navigator.clipboard.writeText(text);
-    setCopySuccess(true);
-    setTimeout(() => setCopySuccess(false), 2000);
+  const copyToken = () => {
+    navigator.clipboard.writeText(site.verify_token);
+    setCopiedToken(true);
+    if (toast?.success) toast.success('Token copied to clipboard');
+    setTimeout(() => setCopiedToken(false), 2000);
+  };
+
+  const snippets = {
+    express: `app.get('/sleepnot-verify', (req, res) => {\n  res.send('${site.verify_token}');\n});`,
+    nextjs: `// app/sleepnot-verify/route.js\nexport async function GET() {\n  return new Response('${site.verify_token}');\n}`,
+    fastapi: `@app.get("/sleepnot-verify")\ndef sleepnot_verify():\n    return "${site.verify_token}"`,
+  };
+
+  const copySnippet = () => {
+    navigator.clipboard.writeText(snippets[activeTab]);
+    setCopiedSnippet(true);
+    if (toast?.success) toast.success('Code snippet copied to clipboard');
+    setTimeout(() => setCopiedSnippet(false), 2000);
   };
 
   const handleVerify = async () => {
@@ -24,150 +44,121 @@ export default function VerificationModal({ site, isOpen, onClose, onVerified })
       await onVerified(site.id);
       onClose();
     } catch (err) {
-      setErrorMsg(err.message || 'Verification failed. Make sure your server returns the token.');
+      setErrorMsg(err.message || 'Verification failed. Make sure your server returns the exact token.');
     } finally {
       setVerifying(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 dark:bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-        >
-          <X className="w-5 h-5" />
-        </button>
-
-        <div className="flex items-center gap-3 mb-4">
-          <div className="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-600 dark:text-amber-400">
-            <ShieldCheck className="w-6 h-6" />
-          </div>
-          <div>
-            <h3 className="text-lg font-semibold text-slate-900 dark:text-white">Verify Site Ownership</h3>
-            <p className="text-xs text-slate-500 dark:text-slate-400">Prove you own this project before pings begin</p>
-          </div>
-        </div>
-
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Verify Site Ownership"
+    >
+      <div className="space-y-4 text-left">
         {errorMsg && (
-          <div className="mb-4 p-3 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 rounded-xl text-rose-700 dark:text-rose-300 text-sm flex items-start gap-2.5">
+          <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg text-rose-500 text-xs flex items-start gap-2">
             <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
             <div className="leading-snug">{errorMsg}</div>
           </div>
         )}
 
-        <div className="space-y-4 text-sm text-slate-700 dark:text-slate-300">
-          <p>
-            To activate keep-alive pings for <strong className="text-slate-900 dark:text-white">{site.name}</strong>, create a public route at:
-          </p>
+        <p className="text-xs text-[var(--text-muted)] leading-relaxed">
+          Create a public route on <strong className="text-[var(--text)]">{site.name}</strong> that returns your secret verification token:
+        </p>
 
-          {/* Target URL */}
-          <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between font-mono text-xs text-emerald-700 dark:text-emerald-400 font-semibold break-all">
-            <span>{verifyUrl}</span>
+        {/* Verification URL */}
+        <div>
+          <div className="text-[11px] font-medium text-[var(--text-muted)] mb-1">Target URL</div>
+          <div className="p-2.5 bg-[var(--surface-hover)] rounded-lg border border-[var(--border)] flex items-center justify-between font-mono text-xs text-[var(--text)] break-all">
+            <span className="truncate">{verifyUrl}</span>
             <a
               href={verifyUrl}
               target="_blank"
               rel="noreferrer"
-              className="text-slate-400 hover:text-slate-700 dark:hover:text-white ml-2 shrink-0 p-1"
-              title="Open link"
+              className="text-[var(--text-muted)] hover:text-[var(--text)] ml-2 shrink-0 p-1"
+              title="Open URL in new tab"
             >
-              <ExternalLink className="w-4 h-4" />
+              <ExternalLink className="w-3.5 h-3.5" />
             </a>
           </div>
+        </div>
 
-          <p>This route must return the exact token below:</p>
-
-          {/* Token box with copy button */}
-          <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between">
-            <code className="text-xs font-mono text-emerald-700 dark:text-emerald-400 break-all font-semibold">{site.verify_token}</code>
-            <button
-              onClick={() => copyToClipboard(site.verify_token)}
-              className="ml-3 px-3 py-1.5 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-medium rounded-lg flex items-center gap-1.5 transition shrink-0"
+        {/* Token box with copy button */}
+        <div>
+          <div className="text-[11px] font-medium text-[var(--text-muted)] mb-1">Expected return token</div>
+          <div className="p-2.5 bg-[var(--surface-hover)] rounded-lg border border-[var(--border)] flex items-center justify-between">
+            <code className="text-xs font-mono text-emerald-500 break-all select-all font-medium">
+              {site.verify_token}
+            </code>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={copyToken}
+              className="ml-2 shrink-0"
             >
-              {copySuccess ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
-              {copySuccess ? 'Copied' : 'Copy'}
+              {copiedToken ? <Check className="w-3.5 h-3.5 text-emerald-500" /> : <Copy className="w-3.5 h-3.5" />}
+              <span>{copiedToken ? 'Copied' : 'Copy'}</span>
+            </Button>
+          </div>
+        </div>
+
+        {/* Snippets tabs */}
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[11px] font-medium text-[var(--text-muted)] flex items-center gap-1.5">
+              <Code2 className="w-3.5 h-3.5" /> Quick snippet
+            </span>
+            <button
+              onClick={copySnippet}
+              className="text-[11px] text-[var(--text-muted)] hover:text-[var(--text)] flex items-center gap-1 transition-colors"
+            >
+              {copiedSnippet ? <Check className="w-3 h-3 text-emerald-500" /> : <Copy className="w-3 h-3" />}
+              <span>{copiedSnippet ? 'Copied snippet' : 'Copy code'}</span>
             </button>
           </div>
 
-          {/* Code snippet tabs */}
-          <div>
-            <div className="flex items-center gap-2 mb-2 text-xs font-medium text-slate-600 dark:text-slate-400">
-              <Code2 className="w-3.5 h-3.5" /> Quick copy-paste snippet for your app:
-            </div>
-            <div className="flex gap-2 mb-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+          <div className="flex gap-1.5 border-b border-[var(--border)] pb-2 mb-2">
+            {[
+              { id: 'express', label: 'Express.js' },
+              { id: 'nextjs', label: 'Next.js (App Router)' },
+              { id: 'fastapi', label: 'Python (FastAPI / Flask)' },
+            ].map((tab) => (
               <button
-                onClick={() => setActiveTab('express')}
-                className={`text-xs px-2.5 py-1 rounded-md font-medium transition ${
-                  activeTab === 'express'
-                    ? 'bg-emerald-50 dark:bg-emerald-600/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={`text-xs px-2.5 py-1 rounded-md transition-colors ${
+                  activeTab === tab.id
+                    ? 'bg-[var(--surface-hover)] text-[var(--text)] font-medium border border-[var(--border)]'
+                    : 'text-[var(--text-muted)] hover:text-[var(--text)]'
                 }`}
               >
-                Express.js
+                {tab.label}
               </button>
-              <button
-                onClick={() => setActiveTab('nextjs')}
-                className={`text-xs px-2.5 py-1 rounded-md font-medium transition ${
-                  activeTab === 'nextjs'
-                    ? 'bg-emerald-50 dark:bg-emerald-600/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                Next.js (App Router)
-              </button>
-              <button
-                onClick={() => setActiveTab('fastapi')}
-                className={`text-xs px-2.5 py-1 rounded-md font-medium transition ${
-                  activeTab === 'fastapi'
-                    ? 'bg-emerald-50 dark:bg-emerald-600/20 text-emerald-700 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30'
-                    : 'text-slate-500 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white'
-                }`}
-              >
-                Python (FastAPI / Flask)
-              </button>
-            </div>
-
-            <div className="bg-slate-950 p-3.5 rounded-xl border border-slate-800 text-xs font-mono text-slate-200 overflow-x-auto shadow-inner">
-              {activeTab === 'express' && (
-                <pre>{`app.get('/sleepnot-verify', (req, res) => {\n  res.send('${site.verify_token}');\n});`}</pre>
-              )}
-              {activeTab === 'nextjs' && (
-                <pre>{`// app/sleepnot-verify/route.js\nexport async function GET() {\n  return new Response('${site.verify_token}');\n}`}</pre>
-              )}
-              {activeTab === 'fastapi' && (
-                <pre>{`@app.get("/sleepnot-verify")\ndef sleepnot_verify():\n    return "${site.verify_token}"`}</pre>
-              )}
-            </div>
+            ))}
           </div>
+
+          <pre className="p-3 bg-[#0d0d10] text-[#e4e4e7] rounded-lg border border-[#27272a] text-xs font-mono overflow-x-auto leading-relaxed">
+            {snippets[activeTab]}
+          </pre>
         </div>
 
-        <div className="mt-6 flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-          <button
-            onClick={onClose}
-            className="px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-          >
+        {/* Footer */}
+        <div className="flex items-center justify-end gap-2 pt-3 border-t border-[var(--border)]">
+          <Button variant="ghost" size="sm" onClick={onClose}>
             Close
-          </button>
-          <button
+          </Button>
+          <Button
+            variant="primary"
+            size="sm"
             onClick={handleVerify}
             disabled={verifying}
-            className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 rounded-lg shadow-md shadow-emerald-600/25 flex items-center gap-2 transition"
           >
-            {verifying ? (
-              <>
-                <span className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
-                Verifying...
-              </>
-            ) : (
-              <>
-                <ShieldCheck className="w-4 h-4" />
-                Check & Verify
-              </>
-            )}
-          </button>
+            {verifying ? 'Checking...' : 'Check & Verify'}
+          </Button>
         </div>
       </div>
-    </div>
+    </Modal>
   );
 }

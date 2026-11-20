@@ -1,5 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { X, Globe, Clock, Layers, AlertCircle, Info } from 'lucide-react';
+import Modal from '../components/ui/Modal';
+import Button from '../components/ui/Button';
+import Input from '../components/ui/Input';
+import { AlertCircle, Info } from 'lucide-react';
 
 export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = null }) {
   const [name, setName] = useState('');
@@ -34,8 +37,6 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
     setError('');
   }, [editSite, isOpen]);
 
-  if (!isOpen) return null;
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
@@ -60,157 +61,122 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 dark:bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
-        <button
-          onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-        >
-          <X className="w-5 h-5" />
-        </button>
-
-        <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-1">
-          {editSite ? 'Edit Monitored Site' : 'Add New Site'}
-        </h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mb-5">
-          {editSite ? 'Update keep-alive ping schedule or details' : 'Keep your deployed project alive with scheduled pings'}
-        </p>
-
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title={editSite ? 'Edit site' : 'Add site'}
+    >
+      <form onSubmit={handleSubmit} className="space-y-4 text-left">
         {error && (
-          <div className="mb-4 p-3 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 rounded-xl text-rose-700 dark:text-rose-300 text-sm flex items-start gap-2.5">
+          <div className="p-3 bg-rose-500/10 border border-rose-500/20 rounded-lg text-rose-500 text-xs flex items-start gap-2">
             <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
             <div className="leading-snug">{error}</div>
           </div>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Site Name */}
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-              Site / Project Name
-            </label>
+        {/* Site Name */}
+        <Input
+          label="Site name"
+          required
+          placeholder="e.g. My Portfolio API"
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+        />
+
+        {/* Target URL */}
+        <div>
+          <Input
+            label="Website URL"
+            type="url"
+            required
+            placeholder="https://my-app.onrender.com"
+            value={url}
+            onChange={(e) => setUrl(e.target.value)}
+          />
+          {editSite && (
+            <p className="text-[11px] text-amber-500 mt-1 flex items-center gap-1">
+              <Info className="w-3 h-3" /> Changing URL requires re-verifying ownership.
+            </p>
+          )}
+        </div>
+
+        {/* Ping Interval Segmented Control */}
+        <div>
+          <label className="block text-xs font-medium text-[var(--text-muted)] mb-1.5">
+            Ping interval
+          </label>
+          <div className="grid grid-cols-3 gap-2">
+            {[
+              { val: 5, label: '5 min', desc: 'Active' },
+              { val: 10, label: '10 min', desc: 'Recommended' },
+              { val: 14, label: '14 min', desc: 'Standard' },
+            ].map((opt) => (
+              <button
+                type="button"
+                key={opt.val}
+                onClick={() => setIntervalMin(opt.val)}
+                className={`p-2.5 rounded-lg border text-center transition-colors ${
+                  intervalMin === opt.val
+                    ? 'border-emerald-500 bg-emerald-500/10 text-[var(--text)] font-medium'
+                    : 'border-[var(--border)] bg-[var(--surface-hover)] text-[var(--text-muted)] hover:border-[var(--text-muted)]'
+                }`}
+              >
+                <div className="text-xs font-medium">{opt.label}</div>
+                <div className="text-[10px] opacity-75">{opt.desc}</div>
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Active Hours */}
+        <div className="pt-2 border-t border-[var(--border)]">
+          <label className="flex items-center justify-between cursor-pointer">
+            <div>
+              <span className="text-xs font-medium text-[var(--text)] block">Custom active hours</span>
+              <span className="text-[11px] text-[var(--text-muted)]">Only ping during specific hours to save runtime</span>
+            </div>
             <input
-              type="text"
-              required
-              placeholder="e.g. My Portfolio API"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+              type="checkbox"
+              checked={enableHours}
+              onChange={(e) => setEnableHours(e.target.checked)}
+              className="w-4 h-4 accent-emerald-500 rounded cursor-pointer"
             />
-          </div>
+          </label>
 
-          {/* Target URL */}
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 flex items-center justify-between">
-              <span>Website URL</span>
-              <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">HTTP / HTTPS only</span>
-            </label>
-            <div className="relative">
-              <Globe className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
-              <input
-                type="url"
-                required
-                placeholder="https://my-app.onrender.com"
-                value={url}
-                onChange={(e) => setUrl(e.target.value)}
-                className="w-full pl-10 pr-3.5 py-2.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
-              />
-            </div>
-            {editSite && (
-              <p className="text-[11px] text-amber-600 dark:text-amber-400/90 mt-1 flex items-center gap-1">
-                <Info className="w-3 h-3" /> Changing URL requires re-verifying ownership.
-              </p>
-            )}
-          </div>
-
-          {/* Ping Interval */}
-          <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
-              Ping Interval
-            </label>
-            <div className="grid grid-cols-3 gap-2">
-              {[
-                { val: 5, label: '5 min', desc: 'Active apps' },
-                { val: 10, label: '10 min', desc: 'Recommended' },
-                { val: 14, label: '14 min', desc: 'Conservative' },
-              ].map((opt) => (
-                <button
-                  type="button"
-                  key={opt.val}
-                  onClick={() => setIntervalMin(opt.val)}
-                  className={`p-2.5 rounded-xl border text-center transition ${
-                    intervalMin === opt.val
-                      ? 'bg-emerald-50 dark:bg-emerald-600/20 border-emerald-500 text-emerald-900 dark:text-white font-medium'
-                      : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
-                  }`}
-                >
-                  <div className="text-sm font-semibold">{opt.label}</div>
-                  <div className="text-[10px] text-slate-500 dark:text-slate-400">{opt.desc}</div>
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Active Hours Toggle */}
-          <div className="pt-2 border-t border-slate-200 dark:border-slate-800/80">
-            <div className="flex items-center justify-between">
+          {enableHours && (
+            <div className="grid grid-cols-2 gap-3 mt-3 p-3 bg-[var(--surface-hover)] rounded-lg border border-[var(--border)]">
               <div>
-                <span className="text-sm font-medium text-slate-800 dark:text-slate-200">Custom Active Hours</span>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Only ping during specific hours of the day</p>
+                <label className="block text-[11px] text-[var(--text-muted)] mb-1">Start time</label>
+                <input
+                  type="time"
+                  value={activeFrom}
+                  onChange={(e) => setActiveFrom(e.target.value)}
+                  className="w-full px-2.5 py-1.5 bg-[var(--surface)] border border-[var(--border)] rounded-md text-[var(--text)] text-xs focus:outline-none focus:border-emerald-500"
+                />
               </div>
-              <input
-                type="checkbox"
-                id="enableHours"
-                checked={enableHours}
-                onChange={(e) => setEnableHours(e.target.checked)}
-                className="w-4 h-4 accent-emerald-600 rounded cursor-pointer"
-              />
+              <div>
+                <label className="block text-[11px] text-[var(--text-muted)] mb-1">End time</label>
+                <input
+                  type="time"
+                  value={activeTo}
+                  onChange={(e) => setActiveTo(e.target.value)}
+                  className="w-full px-2.5 py-1.5 bg-[var(--surface)] border border-[var(--border)] rounded-md text-[var(--text)] text-xs focus:outline-none focus:border-emerald-500"
+                />
+              </div>
             </div>
+          )}
+        </div>
 
-            {enableHours && (
-              <div className="grid grid-cols-2 gap-3 mt-3 p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 animate-in fade-in">
-                <div>
-                  <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">Start Time</label>
-                  <input
-                    type="time"
-                    value={activeFrom}
-                    onChange={(e) => setActiveFrom(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white text-xs"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">End Time</label>
-                  <input
-                    type="time"
-                    value={activeTo}
-                    onChange={(e) => setActiveTo(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white text-xs"
-                  />
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Submit & Cancel */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
-            >
-              Cancel
-            </button>
-            <button
-              type="submit"
-              disabled={loading}
-              className="px-5 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 rounded-lg shadow-lg shadow-emerald-600/25 transition flex items-center gap-2"
-            >
-              {loading && <span className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />}
-              {editSite ? 'Save Changes' : '+ Add Site'}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
+        {/* Actions */}
+        <div className="flex items-center justify-end gap-2 pt-4 border-t border-[var(--border)]">
+          <Button type="button" variant="ghost" size="sm" onClick={onClose}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" size="sm" disabled={loading}>
+            {loading ? 'Saving...' : editSite ? 'Save changes' : 'Add site'}
+          </Button>
+        </div>
+      </form>
+    </Modal>
   );
 }
