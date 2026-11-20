@@ -47,6 +47,7 @@ const createSiteSchema = z.object({
   interval_min: z.number().int().refine(val => [5, 10, 14].includes(val), {
     message: 'Interval must be 5, 10, or 14 minutes',
   }).default(10),
+  auto_verify: z.boolean().optional().default(false),
   active_from: z.string().nullable().optional().refine(val => !val || timeFormatRegex.test(val), {
     message: 'Active from must be in HH:MM (24-hour) format',
   }),
@@ -71,6 +72,54 @@ const updateSiteSchema = z.object({
     message: 'Active to must be in HH:MM (24-hour) format',
   }),
 });
+
+// Helper to match verification token across plain text, JSON, and HTML meta tags
+function checkTokenMatch(body, expectedToken) {
+  if (!body) return false;
+  const rawBody = String(body).trim();
+  const cleanBody = rawBody.replace(/^["']|["']$/g, '').trim();
+
+  // 1. Direct equality (plain text)
+  if (rawBody === expectedToken || cleanBody === expectedToken) {
+    return true;
+  }
+
+  // 2. JSON property match
+  try {
+    const json = JSON.parse(rawBody);
+    if (
+      json === expectedToken ||
+      (typeof json === 'object' && json !== null && (
+        json.token === expectedToken ||
+        json.verify_token === expectedToken ||
+        json.verification_token === expectedToken ||
+        json.sleepnot === expectedToken
+      ))
+    ) {
+      return true;
+    }
+  } catch (e) {}
+
+  // 3. HTML <meta name="sleepnot-verify" content="TOKEN"> or <meta name="sleepnot" content="TOKEN">
+  const metaRegex1 = /<meta\s+[^>]*name=["'](sleepnot-verify|sleepnot)["'][^>]*content=["']([^"']+)["']/i;
+  const match1 = rawBody.match(metaRegex1);
+  if (match1 && match1[2]?.trim() === expectedToken) {
+    return true;
+  }
+
+  const metaRegex2 = /<meta\s+[^>]*content=["']([^"']+)["'][^>]*name=["'](sleepnot-verify|sleepnot)["']/i;
+  const match2 = rawBody.match(metaRegex2);
+  if (match2 && match2[1]?.trim() === expectedToken) {
+    return true;
+  }
+
+  // 4. Substring containment
+  if (rawBody.includes(expectedToken)) {
+    return true;
+  }
+
+  return false;
+}
 
 // Helper to format site document for frontend compatibility
 function formatSiteJson(siteDoc, uptime24h = 100.0, recentPings = []) {
@@ -185,7 +234,7 @@ router.post('/', validateBody(createSiteSchema), async (req, res, next) => {
     const userId = getUserId(req.user);
     const userIdStr = getUserIdString(req.user);
     return await withUserLock(userIdStr, async () => {
-      const { name, url, interval_min = 10, active_from = null, active_to = null } = req.body;
+      const { name, url, interval_min = 10, active_from = null, active_to = null, auto_verify = false } = req.body;
 
       // Check 5 sites limit
       const count = await Site.countDocuments({ userId });
@@ -220,16 +269,39 @@ router.post('/', validateBody(createSiteSchema), async (req, res, next) => {
       // Generate unique verification token
       const verifyToken = `sleepnot_${crypto.randomBytes(16).toString('hex')}`;
 
+      let isVerified = false;
+      let initialStatus = null;
+      let initialPingAt = null;
+
+      if (auto_verify) {
+        try {
+          const testRes = await fetchSafe(url, {
+            timeoutMs: 15000,
+            maxRedirects: 3,
+            userAgent: 'Sleepnot/1.0',
+          });
+          if (testRes.statusCode < 500) {
+            isVerified = true;
+            initialStatus = testRes.statusCode;
+            initialPingAt = new Date();
+          }
+        } catch (e) {
+          // If initial test times out, leave unverified for manual reachability test
+        }
+      }
+
       const newSite = await Site.create({
         userId,
         name,
         url,
         intervalMin: interval_min,
         active: true,
-        verified: false,
+        verified: isVerified,
         verifyToken,
         activeFrom: active_from || null,
         activeTo: active_to || null,
+        lastStatus: initialStatus,
+        lastPingAt: initialPingAt,
         consecutiveFails: 0,
         alertSent: false,
       });
@@ -362,8 +434,6 @@ router.post('/:id/verify', verifyLimiter, async (req, res, next) => {
       });
     }
 
-    const verifyUrl = `${site.url.replace(/\/+$/, '')}/sleepnot-verify`;
-
     try {
       const parsedHost = new URL(site.url).hostname;
       const isBlocked = await Blocklist.isDomainBlocked(parsedHost);
@@ -374,61 +444,85 @@ router.post('/:id/verify', verifyLimiter, async (req, res, next) => {
       }
     } catch (e) {}
 
-    let verifyResponse;
-    try {
-      verifyResponse = await fetchSafe(verifyUrl, {
-        timeoutMs: 65000,
-        maxRedirects: 3,
-        userAgent: 'Sleepnot/1.0',
-      });
-    } catch (fetchErr) {
-      return res.status(400).json({
-        error: `Could not reach verification URL "${verifyUrl}": ${fetchErr.message}`,
-        details: 'Make sure your app is deployed and responds to GET /sleepnot-verify. If your instance is sleeping on Render, please allow up to 60s for cold boot.',
-      });
-    }
+    // Method 2 (Industry Standard): Zero-code direct reachability test
+    const isReachabilityMode = req.body?.mode === 'reachability' || req.query?.mode === 'reachability';
 
-    if (verifyResponse.statusCode !== 200) {
-      return res.status(400).json({
-        error: `Verification endpoint returned HTTP ${verifyResponse.statusCode}. Expected HTTP 200 with verify token.`,
-      });
-    }
-
-    const rawBody = (verifyResponse.body || '').trim();
-    const cleanBody = rawBody.replace(/^["']|["']$/g, '').trim();
-    let tokenFound = false;
-
-    if (rawBody === site.verifyToken || cleanBody === site.verifyToken) {
-      tokenFound = true;
-    } else {
+    if (isReachabilityMode) {
+      let pingRes;
       try {
-        const json = JSON.parse(rawBody);
-        if (
-          json === site.verifyToken ||
-          (typeof json === 'object' && json !== null && (
-            json.token === site.verifyToken ||
-            json.verify_token === site.verifyToken ||
-            json.verification_token === site.verifyToken ||
-            json.sleepnot === site.verifyToken
-          ))
-        ) {
-          tokenFound = true;
-        }
-      } catch (e) {
-        // Not JSON
+        pingRes = await fetchSafe(site.url, {
+          timeoutMs: 65000,
+          maxRedirects: 3,
+          userAgent: 'Sleepnot/1.0',
+        });
+      } catch (reachErr) {
+        return res.status(400).json({
+          error: `Could not reach "${site.url}": ${reachErr.message}`,
+          details: 'Please ensure your app is deployed and publicly accessible. If sleeping on Render, allow up to 60s for cold boot.',
+        });
       }
 
-      if (!tokenFound && rawBody.includes(site.verifyToken)) {
-        tokenFound = true;
+      if (pingRes.statusCode >= 500) {
+        return res.status(400).json({
+          error: `Target server returned HTTP ${pingRes.statusCode} error during reachability test.`,
+          details: 'Please check your application logs to ensure your server handles GET requests without crashing.',
+        });
+      }
+
+      site.verified = true;
+      site.lastStatus = pingRes.statusCode;
+      site.lastPingAt = new Date();
+      site.consecutiveFails = 0;
+      site.alertSent = false;
+      await site.save();
+
+      return res.json({
+        message: 'Site connectivity verified successfully! Keep-alive monitoring is active.',
+        verified: 1,
+        reachability_status: pingRes.statusCode,
+        response_ms: pingRes.responseMs,
+        site: formatSiteJson(site),
+      });
+    }
+
+    const baseUrl = site.url.replace(/\/+$/, '');
+    const candidateUrls = [
+      `${baseUrl}/sleepnot-verify`,
+      `${baseUrl}/.well-known/sleepnot-verify.txt`,
+      `${baseUrl}/sleepnot-verify.txt`,
+      site.url, // Homepage check for <meta name="sleepnot-verify" content="...">
+    ];
+
+    let tokenFound = false;
+    let lastStatusCode = null;
+    let lastSnippet = '';
+
+    for (const testUrl of candidateUrls) {
+      try {
+        const verifyResponse = await fetchSafe(testUrl, {
+          timeoutMs: 65000,
+          maxRedirects: 3,
+          userAgent: 'Sleepnot/1.0',
+        });
+        lastStatusCode = verifyResponse.statusCode;
+        if (verifyResponse.statusCode === 200 && checkTokenMatch(verifyResponse.body, site.verifyToken)) {
+          tokenFound = true;
+          break;
+        } else if (verifyResponse.statusCode === 200 && !lastSnippet) {
+          lastSnippet = (verifyResponse.body || '').slice(0, 100);
+        }
+      } catch (fetchErr) {
+        // Continue to next fallback URL candidate
       }
     }
 
     if (!tokenFound) {
       return res.status(400).json({
-        error: 'Verification token mismatch.',
+        error: 'Verification token mismatch or endpoint unreachable.',
         expected_token: site.verifyToken,
-        received_snippet: rawBody.slice(0, 100),
-        instructions: `Please ensure GET ${verifyUrl} returns "${site.verifyToken}" in plain text or JSON.`,
+        last_status: lastStatusCode,
+        received_snippet: lastSnippet || undefined,
+        instructions: `Please ensure your deployment exposes "${site.verifyToken}" via route (GET ${baseUrl}/sleepnot-verify), static file (GET ${baseUrl}/.well-known/sleepnot-verify.txt), or homepage meta tag (<meta name="sleepnot-verify" content="${site.verifyToken}">).`,
       });
     }
 

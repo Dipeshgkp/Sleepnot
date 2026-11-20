@@ -37,22 +37,33 @@ describe('VerificationModal Component', () => {
     expect(screen.getByText('sleepnot_abc123xyz789')).toBeInTheDocument();
   });
 
-  it('switches between framework code snippet tabs', () => {
+  it('switches between framework code snippet tabs and displays placement guidance', () => {
     render(
       <VerificationModal site={mockSite} isOpen={true} onClose={vi.fn()} onVerified={vi.fn()} />
     );
 
     expect(screen.getByText(/Express\.js/i)).toBeInTheDocument();
     expect(screen.getByText(/Next\.js \(App Router\)/i)).toBeInTheDocument();
-    expect(screen.getByText(/Python \(FastAPI \/ Flask\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Python \(Flask\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Python \(FastAPI\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Static \/ HTML/i)).toBeInTheDocument();
+    expect(screen.getByText(/Copy AI Prompt/i)).toBeInTheDocument();
+
+    // Default Express guidance
+    expect(screen.getByText(/Open server\.js or app\.js and paste BEFORE/i)).toBeInTheDocument();
 
     // Click Next.js tab
     fireEvent.click(screen.getByText(/Next\.js \(App Router\)/i));
-    expect(screen.getByText(/app\/sleepnot-verify\/route\.js/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/app\/sleepnot-verify\/route\.js/i).length).toBeGreaterThanOrEqual(1);
 
-    // Click Python tab
-    fireEvent.click(screen.getByText(/Python \(FastAPI \/ Flask\)/i));
-    expect(screen.getByText(/@app\.get\("\/sleepnot-verify"\)/i)).toBeInTheDocument();
+    // Click Flask tab
+    fireEvent.click(screen.getByText(/Python \(Flask\)/i));
+    expect(screen.getByText(/@app\.route\('\/sleepnot-verify'\)/i)).toBeInTheDocument();
+    expect(screen.getByText(/Open app\.py and paste ABOVE if __name__/i)).toBeInTheDocument();
+
+    // Click Static / HTML tab
+    fireEvent.click(screen.getByText(/Static \/ HTML/i));
+    expect(screen.getByText(/meta name="sleepnot-verify"/i)).toBeInTheDocument();
   });
 
   it('handles verification trigger and error state', async () => {

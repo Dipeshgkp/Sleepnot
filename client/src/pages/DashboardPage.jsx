@@ -92,7 +92,7 @@ export default function DashboardPage() {
         setError(null);
         return saved;
       } else {
-        const res = await createSite(payload);
+        const res = await createSite({ ...payload, auto_verify: true });
         const saved = res.site || res;
         setSites(prev => [saved, ...prev]);
         setError(null);

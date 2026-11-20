@@ -77,8 +77,8 @@ function generateToken(user) {
   );
 }
 
-// POST /api/auth/signup
-router.post('/signup', authLimiter, validateBody(signupSchema), async (req, res, next) => {
+// POST /api/auth/signup & /api/auth/register
+const handleSignup = async (req, res, next) => {
   try {
     const { email, password } = req.body;
     const normalizedEmail = email.toLowerCase().trim();
@@ -120,7 +120,10 @@ router.post('/signup', authLimiter, validateBody(signupSchema), async (req, res,
     }
     next(err);
   }
-});
+};
+
+router.post('/signup', authLimiter, validateBody(signupSchema), handleSignup);
+router.post('/register', authLimiter, validateBody(signupSchema), handleSignup);
 
 // POST /api/auth/login
 router.post('/login', authLimiter, validateBody(loginSchema), async (req, res, next) => {

@@ -92,6 +92,7 @@ export default function App() {
                         </PublicRoute>
                       }
                     />
+                    <Route path="/register" element={<Navigate to="/signup" replace />} />
                     <Route
                       path="/forgot-password"
                       element={

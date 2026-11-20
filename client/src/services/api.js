@@ -59,7 +59,8 @@ export const api = {
   updateSite: (id, siteData) => request(`/sites/${id}`, { method: 'PUT', body: JSON.stringify(siteData) }),
   toggleSite: (id) => request(`/sites/${id}/toggle`, { method: 'PATCH' }),
   deleteSite: (id) => request(`/sites/${id}`, { method: 'DELETE' }),
-  verifySite: (id) => request(`/sites/${id}/verify`, { method: 'POST' }),
+  verifySite: (id, options = { mode: 'reachability' }) =>
+    request(`/sites/${id}/verify`, { method: 'POST', body: JSON.stringify(options) }),
   pingNow: (id) => request(`/sites/${id}/ping-now`, { method: 'POST' }),
   pingSiteNow: (id) => request(`/sites/${id}/ping-now`, { method: 'POST' }),
 };
