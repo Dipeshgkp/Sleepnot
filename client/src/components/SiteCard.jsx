@@ -50,33 +50,33 @@ export default function SiteCard({
 
   let badge = {
     text: 'Up',
-    bg: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
-    dot: 'bg-emerald-400',
+    bg: 'bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-200 dark:border-emerald-500/20',
+    dot: 'bg-emerald-500 dark:bg-emerald-400',
   };
 
   if (isUnverified) {
     badge = {
       text: 'Unverified',
-      bg: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
-      dot: 'bg-amber-400',
+      bg: 'bg-amber-50 dark:bg-amber-500/10 text-amber-800 dark:text-amber-400 border-amber-200 dark:border-amber-500/20',
+      dot: 'bg-amber-500 dark:bg-amber-400',
     };
   } else if (isPaused) {
     badge = {
       text: 'Paused',
-      bg: 'bg-slate-700/50 text-slate-300 border-slate-600/30',
-      dot: 'bg-slate-400',
+      bg: 'bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-700',
+      dot: 'bg-slate-500 dark:bg-slate-400',
     };
   } else if (site.last_status && !isUp) {
     badge = {
       text: `Down (${site.last_status})`,
-      bg: 'bg-rose-500/10 text-rose-400 border-rose-500/20',
+      bg: 'bg-rose-50 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-200 dark:border-rose-500/20',
       dot: 'bg-rose-500',
     };
   } else if (!site.last_ping_at) {
     badge = {
       text: 'Pending Ping',
-      bg: 'bg-blue-500/10 text-blue-400 border-blue-500/20',
-      dot: 'bg-blue-400',
+      bg: 'bg-blue-50 dark:bg-blue-500/10 text-blue-700 dark:text-blue-400 border-blue-200 dark:border-blue-500/20',
+      dot: 'bg-blue-500 dark:bg-blue-400',
     };
   }
 
@@ -99,19 +99,19 @@ export default function SiteCard({
   };
 
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-2xl p-5 shadow-lg hover:border-slate-700/80 transition-all flex flex-col justify-between group">
+    <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-5 shadow-sm hover:shadow-md dark:shadow-none hover:border-slate-300 dark:hover:border-slate-700 transition-all flex flex-col justify-between group">
       <div>
         {/* Header: Title + Status Badge */}
         <div className="flex items-start justify-between gap-3 mb-3">
           <div className="min-w-0">
-            <h3 className="font-semibold text-white text-base truncate flex items-center gap-2" title={site.name}>
+            <h3 className="font-semibold text-slate-900 dark:text-white text-base truncate flex items-center gap-2" title={site.name}>
               {site.name}
             </h3>
             <a
               href={site.url}
               target="_blank"
               rel="noreferrer"
-              className="text-xs text-slate-400 hover:text-indigo-400 flex items-center gap-1 mt-0.5 truncate transition font-mono"
+              className="text-xs text-slate-500 dark:text-slate-400 hover:text-indigo-600 dark:hover:text-indigo-400 flex items-center gap-1 mt-0.5 truncate transition font-mono"
             >
               <Globe className="w-3.5 h-3.5 shrink-0" />
               <span className="truncate">{site.url}</span>
@@ -129,10 +129,10 @@ export default function SiteCard({
 
         {/* Verification banner if unverified */}
         {isUnverified && (
-          <div className="mb-4 p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2 text-xs text-amber-300">
+          <div className="mb-4 p-3 bg-amber-50 dark:bg-amber-500/10 border border-amber-200 dark:border-amber-500/20 rounded-xl flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2 text-xs text-amber-800 dark:text-amber-300">
               <ShieldAlert className="w-4 h-4 shrink-0" />
-              <span>Verify site ownership to activate automatic keep-alive pings.</span>
+              <span>Verify ownership to activate automatic keep-alive pings.</span>
             </div>
             <button
               onClick={() => onOpenVerify(site)}
@@ -144,29 +144,29 @@ export default function SiteCard({
         )}
 
         {/* Key Metrics Row */}
-        <div className="grid grid-cols-3 gap-2 py-3 border-y border-slate-800/80 my-3 text-center">
+        <div className="grid grid-cols-3 gap-2 py-3 border-y border-slate-200 dark:border-slate-800/80 my-3 text-center">
           <div>
-            <div className="text-[10px] text-slate-400 uppercase tracking-wider">Interval</div>
-            <div className="text-sm font-semibold text-slate-200 mt-0.5">Every {site.interval_min}m</div>
+            <div className="text-[10px] text-slate-500 dark:text-slate-400 uppercase tracking-wider font-medium">Interval</div>
+            <div className="text-sm font-semibold text-slate-800 dark:text-slate-200 mt-0.5">Every {site.interval_min}m</div>
           </div>
           <div>
-            <div className="text-[10px] text-slate-400 uppercase tracking-wider">24h Uptime</div>
-            <div className="text-sm font-semibold text-emerald-400 mt-0.5">{site.uptime_24h}%</div>
+            <div className="text-[10px] text-slate-500 dark:text-slate-400 uppercase tracking-wider font-medium">24h Uptime</div>
+            <div className="text-sm font-semibold text-emerald-600 dark:text-emerald-400 mt-0.5">{site.uptime_24h}%</div>
           </div>
           <div>
-            <div className="text-[10px] text-slate-400 uppercase tracking-wider">Last Ping</div>
-            <div className="text-sm font-semibold text-slate-200 mt-0.5" title={site.last_ping_at || 'None'}>
+            <div className="text-[10px] text-slate-500 dark:text-slate-400 uppercase tracking-wider font-medium">Last Ping</div>
+            <div className="text-sm font-semibold text-slate-800 dark:text-slate-200 mt-0.5" title={site.last_ping_at || 'None'}>
               {formatLastPing(site.last_ping_at)}
             </div>
           </div>
         </div>
 
         {/* Latency & Status Info */}
-        <div className="flex items-center justify-between text-xs text-slate-400 mb-2">
+        <div className="flex items-center justify-between text-xs text-slate-500 dark:text-slate-400 mb-2 font-medium">
           <span>Response History</span>
           {site.last_status && (
-            <span className="font-mono text-slate-300">
-              Last: <span className={isUp ? 'text-emerald-400' : 'text-rose-400'}>{site.last_status}</span>
+            <span className="font-mono text-slate-700 dark:text-slate-300">
+              Last: <span className={isUp ? 'text-emerald-600 dark:text-emerald-400 font-semibold' : 'text-rose-600 dark:text-rose-400 font-semibold'}>{site.last_status}</span>
             </span>
           )}
         </div>
@@ -178,7 +178,7 @@ export default function SiteCard({
       </div>
 
       {/* Action Footer */}
-      <div className="pt-3 border-t border-slate-800/60 flex items-center justify-between gap-2">
+      <div className="pt-3 border-t border-slate-200 dark:border-slate-800/60 flex items-center justify-between gap-2">
         <div className="flex items-center gap-1.5">
           {/* Pause / Resume Button */}
           <button
@@ -186,8 +186,8 @@ export default function SiteCard({
             disabled={toggling}
             className={`p-2 rounded-lg text-xs font-medium border transition flex items-center gap-1 ${
               site.active
-                ? 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
-                : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-400 border-emerald-500/30'
+                ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 dark:border-slate-700'
+                : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20 dark:text-emerald-400 dark:border-emerald-500/30'
             }`}
             title={site.active ? 'Pause monitoring' : 'Resume monitoring'}
           >
@@ -199,10 +199,10 @@ export default function SiteCard({
           <button
             onClick={handlePingNow}
             disabled={pinging}
-            className="p-2 rounded-lg text-xs font-medium bg-indigo-600/15 hover:bg-indigo-600/25 text-indigo-300 border border-indigo-500/30 transition flex items-center gap-1"
+            className="p-2 rounded-lg text-xs font-medium bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 dark:bg-indigo-600/15 dark:hover:bg-indigo-600/25 dark:text-indigo-300 dark:border-indigo-500/30 transition flex items-center gap-1"
             title="Execute ping right now"
           >
-            <Zap className={`w-3.5 h-3.5 ${pinging ? 'animate-bounce text-amber-400' : ''}`} />
+            <Zap className={`w-3.5 h-3.5 ${pinging ? 'animate-bounce text-amber-500' : ''}`} />
             <span className="hidden sm:inline">{pinging ? 'Pinging...' : 'Ping Now'}</span>
           </button>
         </div>
@@ -211,16 +211,16 @@ export default function SiteCard({
           {/* Verification info button */}
           <button
             onClick={() => onOpenVerify(site)}
-            className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 rounded-lg transition"
             title="View verification instructions"
           >
-            <ShieldCheck className="w-4 h-4 text-amber-400" />
+            <ShieldCheck className="w-4 h-4 text-amber-500" />
           </button>
 
           {/* Edit button */}
           <button
             onClick={() => onEdit(site)}
-            className="p-2 text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition"
+            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 rounded-lg transition"
             title="Edit settings"
           >
             <Edit3 className="w-4 h-4" />
@@ -230,7 +230,7 @@ export default function SiteCard({
           <button
             onClick={handleDelete}
             disabled={deleting}
-            className="p-2 text-slate-400 hover:text-rose-400 rounded-lg hover:bg-slate-800 transition"
+            className="p-2 text-slate-500 hover:text-rose-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-rose-400 dark:hover:bg-slate-800 rounded-lg transition"
             title="Delete site"
           >
             <Trash2 className="w-4 h-4" />

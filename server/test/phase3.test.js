@@ -125,6 +125,9 @@ async function runPhase3Tests() {
     if (validSiteRes.status !== 201 || !validSiteData.site.verify_token) {
       throw new Error(`Site creation failed: ${JSON.stringify(validSiteData)}`);
     }
+    if (!validSiteData.verification_instructions || !validSiteData.verification_instructions.url_to_create.includes('/sleepnot-verify')) {
+      throw new Error(`Expected /sleepnot-verify in instructions: ${JSON.stringify(validSiteData.verification_instructions)}`);
+    }
     const site1 = validSiteData.site;
     console.log(`[Test] Site created with ID=${site1.id}, token=${site1.verify_token}`);
 

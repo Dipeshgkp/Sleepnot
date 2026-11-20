@@ -56,7 +56,7 @@ async function sendAlertEmail({ to, subject, html, text }) {
  * Send site down alert (triggered after 3 consecutive failures).
  */
 async function sendSiteDownAlert(site, userEmail) {
-  const subject = `🚨 [WakeUp Alert] Site Down: ${site.name}`;
+  const subject = `🚨 [Sleepnot Alert] Site Down: ${site.name}`;
   const text = `Alert: Your site "${site.name}" (${site.url}) has failed 3 consecutive keep-alive pings.\nLast Status Code: ${site.last_status || 'Connection Error/Timeout'}\nTime: ${new Date().toUTCString()}\n\nPlease check your hosting dashboard (Render, Koyeb, Railway) to ensure your service is healthy.`;
 
   const html = `
@@ -82,7 +82,7 @@ async function sendSiteDownAlert(site, userEmail) {
           <td style="padding: 8px; border-bottom: 1px solid #e2e8f0;">${new Date().toUTCString()}</td>
         </tr>
       </table>
-      <p style="color: #475569; font-size: 14px;">WakeUp will continue pinging on your configured interval and will notify you as soon as the site recovers.</p>
+      <p style="color: #475569; font-size: 14px;">Sleepnot will continue pinging on your configured interval and will notify you as soon as the site recovers.</p>
     </div>
   `;
 
@@ -93,7 +93,7 @@ async function sendSiteDownAlert(site, userEmail) {
  * Send site recovered alert (triggered when site succeeds after being down).
  */
 async function sendSiteRecoveredAlert(site, userEmail, responseMs) {
-  const subject = `✅ [WakeUp Recovered] Site Restored: ${site.name}`;
+  const subject = `✅ [Sleepnot Recovered] Site Restored: ${site.name}`;
   const text = `Good news! Your site "${site.name}" (${site.url}) has recovered and responded successfully in ${responseMs}ms.\nTime: ${new Date().toUTCString()}`;
 
   const html = `

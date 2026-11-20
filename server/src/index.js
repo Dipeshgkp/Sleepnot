@@ -16,7 +16,7 @@ try {
 startScheduler();
 
 const server = app.listen(config.PORT, () => {
-  console.log(`[Server] WakeUp backend listening on port ${config.PORT} (env: ${config.NODE_ENV})`);
+  console.log(`[Server] Sleepnot backend listening on port ${config.PORT} (env: ${config.NODE_ENV})`);
 });
 
 // Graceful shutdown

@@ -10,7 +10,7 @@ async function fetchSafe(targetUrl, options = {}) {
   const {
     timeoutMs = 30000,
     maxRedirects = 3,
-    userAgent = 'WakeUpBot/1.0',
+    userAgent = 'Sleepnot/1.0',
     currentRedirectCount = 0,
   } = options;
 

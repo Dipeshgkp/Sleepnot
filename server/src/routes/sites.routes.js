@@ -146,7 +146,7 @@ router.post('/', validateBody(createSiteSchema), async (req, res, next) => {
     }
 
     // Generate unique verification token
-    const verifyToken = `wakeup_${crypto.randomBytes(16).toString('hex')}`;
+    const verifyToken = `sleepnot_${crypto.randomBytes(16).toString('hex')}`;
 
     const insert = db.prepare(`
       INSERT INTO sites (user_id, name, url, interval_min, active, verified, verify_token, active_from, active_to, consecutive_fails)
@@ -173,7 +173,7 @@ router.post('/', validateBody(createSiteSchema), async (req, res, next) => {
         recent_pings: [],
       },
       verification_instructions: {
-        url_to_create: `${url.replace(/\/+$/, '')}/wakeup-verify`,
+        url_to_create: `${url.replace(/\/+$/, '')}/sleepnot-verify`,
         expected_response: verifyToken,
         method: 'GET',
         note: 'Make this URL return the plain text token or JSON with this token.',
@@ -205,7 +205,7 @@ router.put('/:id', validateBody(updateSiteSchema), async (req, res, next) => {
         return res.status(400).json({ error: `SSRF check failed: ${ssrfErr.message}` });
       }
       newVerified = 0; // reset verification status
-      newVerifyToken = `wakeup_${crypto.randomBytes(16).toString('hex')}`;
+      newVerifyToken = `sleepnot_${crypto.randomBytes(16).toString('hex')}`;
     }
 
     const updatedName = name !== undefined ? name : site.name;
@@ -296,10 +296,10 @@ router.post('/:id/verify', async (req, res, next) => {
 
     // Determine verification target endpoint
     const urlObj = new URL(site.url);
-    // Path 1: Append /wakeup-verify to the provided url
-    const checkUrl1 = `${site.url.replace(/\/+$/, '')}/wakeup-verify`;
-    // Path 2: Origin root /wakeup-verify if site.url had a subpath
-    const checkUrl2 = `${urlObj.origin}/wakeup-verify`;
+    // Path 1: Append /sleepnot-verify to the provided url
+    const checkUrl1 = `${site.url.replace(/\/+$/, '')}/sleepnot-verify`;
+    // Path 2: Origin root /sleepnot-verify if site.url had a subpath
+    const checkUrl2 = `${urlObj.origin}/sleepnot-verify`;
 
     const candidates = [checkUrl1];
     if (checkUrl1 !== checkUrl2) {

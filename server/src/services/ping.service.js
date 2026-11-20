@@ -17,7 +17,7 @@ async function pingSite(site) {
     const result = await fetchSafe(site.url, {
       timeoutMs: 30000,
       maxRedirects: 3,
-      userAgent: 'WakeUpBot/1.0',
+      userAgent: 'Sleepnot/1.0',
     });
 
     statusCode = result.statusCode;

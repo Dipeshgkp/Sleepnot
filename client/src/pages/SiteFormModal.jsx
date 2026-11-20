@@ -60,24 +60,24 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-slate-900 border border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 dark:bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800 transition"
+          className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
         >
           <X className="w-5 h-5" />
         </button>
 
-        <h3 className="text-xl font-bold text-white mb-1">
+        <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-1">
           {editSite ? 'Edit Monitored Site' : 'Add New Site'}
         </h3>
-        <p className="text-xs text-slate-400 mb-5">
-          {editSite ? 'Update ping schedule or details' : 'Keep your deployed project alive with scheduled pings'}
+        <p className="text-xs text-slate-500 dark:text-slate-400 mb-5">
+          {editSite ? 'Update keep-alive ping schedule or details' : 'Keep your deployed project alive with scheduled pings'}
         </p>
 
         {error && (
-          <div className="mb-4 p-3 bg-rose-500/10 border border-rose-500/20 rounded-xl text-rose-300 text-sm flex items-start gap-2.5">
+          <div className="mb-4 p-3 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 rounded-xl text-rose-700 dark:text-rose-300 text-sm flex items-start gap-2.5">
             <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
             <div className="leading-snug">{error}</div>
           </div>
@@ -86,7 +86,7 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Site Name */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
               Site / Project Name
             </label>
             <input
@@ -95,29 +95,29 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
               placeholder="e.g. My Portfolio API"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+              className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
             />
           </div>
 
           {/* Target URL */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5 flex items-center justify-between">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 flex items-center justify-between">
               <span>Website URL</span>
-              <span className="text-[10px] text-slate-400 font-normal">HTTP / HTTPS only</span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">HTTP / HTTPS only</span>
             </label>
             <div className="relative">
-              <Globe className="w-4 h-4 text-slate-500 absolute left-3.5 top-3" />
+              <Globe className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
               <input
                 type="url"
                 required
                 placeholder="https://my-app.onrender.com"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                className="w-full pl-10 pr-3.5 py-2.5 bg-slate-950 border border-slate-800 rounded-xl text-white placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500"
+                className="w-full pl-10 pr-3.5 py-2.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:border-indigo-600 focus:ring-1 focus:ring-indigo-600"
               />
             </div>
             {editSite && (
-              <p className="text-[11px] text-amber-400/90 mt-1 flex items-center gap-1">
+              <p className="text-[11px] text-amber-600 dark:text-amber-400/90 mt-1 flex items-center gap-1">
                 <Info className="w-3 h-3" /> Changing URL requires re-verifying ownership.
               </p>
             )}
@@ -125,7 +125,7 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
 
           {/* Ping Interval */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-300 mb-1.5">
+            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
               Ping Interval
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -140,23 +140,23 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
                   onClick={() => setIntervalMin(opt.val)}
                   className={`p-2.5 rounded-xl border text-center transition ${
                     intervalMin === opt.val
-                      ? 'bg-indigo-600/20 border-indigo-500 text-white'
-                      : 'bg-slate-950 border-slate-800 text-slate-400 hover:border-slate-700'
+                      ? 'bg-indigo-50 dark:bg-indigo-600/20 border-indigo-500 text-indigo-900 dark:text-white font-medium'
+                      : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
                   }`}
                 >
                   <div className="text-sm font-semibold">{opt.label}</div>
-                  <div className="text-[10px] text-slate-400">{opt.desc}</div>
+                  <div className="text-[10px] text-slate-500 dark:text-slate-400">{opt.desc}</div>
                 </button>
               ))}
             </div>
           </div>
 
           {/* Active Hours Toggle */}
-          <div className="pt-2 border-t border-slate-800/80">
+          <div className="pt-2 border-t border-slate-200 dark:border-slate-800/80">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-sm font-medium text-slate-200">Custom Active Hours</span>
-                <p className="text-xs text-slate-400">Only ping during specific hours of the day</p>
+                <span className="text-sm font-medium text-slate-800 dark:text-slate-200">Custom Active Hours</span>
+                <p className="text-xs text-slate-500 dark:text-slate-400">Only ping during specific hours of the day</p>
               </div>
               <input
                 type="checkbox"
@@ -168,23 +168,23 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
             </div>
 
             {enableHours && (
-              <div className="grid grid-cols-2 gap-3 mt-3 p-3 bg-slate-950 rounded-xl border border-slate-800 animate-in fade-in">
+              <div className="grid grid-cols-2 gap-3 mt-3 p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 animate-in fade-in">
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">Start Time</label>
+                  <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">Start Time</label>
                   <input
                     type="time"
                     value={activeFrom}
                     onChange={(e) => setActiveFrom(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-white text-xs"
+                    className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white text-xs"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-400 mb-1">End Time</label>
+                  <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">End Time</label>
                   <input
                     type="time"
                     value={activeTo}
                     onChange={(e) => setActiveTo(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-white text-xs"
+                    className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white text-xs"
                   />
                 </div>
               </div>
@@ -192,11 +192,11 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
           </div>
 
           {/* Submit & Cancel */}
-          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-800">
+          <div className="flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm text-slate-300 hover:text-white rounded-lg hover:bg-slate-800 transition"
+              className="px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
             >
               Cancel
             </button>

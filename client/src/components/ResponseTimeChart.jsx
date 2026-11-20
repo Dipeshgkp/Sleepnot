@@ -1,10 +1,13 @@
 import React from 'react';
 import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip } from 'recharts';
+import { useTheme } from '../context/ThemeContext';
 
 export default function ResponseTimeChart({ pings = [] }) {
+  const { isDark } = useTheme();
+
   if (!pings || pings.length === 0) {
     return (
-      <div className="h-28 flex items-center justify-center text-xs text-slate-500 italic bg-slate-900/40 rounded-lg border border-slate-800/60">
+      <div className="h-28 flex items-center justify-center text-xs text-slate-500 dark:text-slate-400 italic bg-slate-100/70 dark:bg-slate-900/40 rounded-xl border border-slate-200 dark:border-slate-800/60">
         No ping data recorded yet
       </div>
     );
@@ -28,25 +31,27 @@ export default function ResponseTimeChart({ pings = [] }) {
     };
   });
 
+  const axisStroke = isDark ? '#64748b' : '#94a3b8';
+
   return (
     <div className="h-28 w-full">
       <ResponsiveContainer width="100%" height="100%">
         <AreaChart data={chartData} margin={{ top: 5, right: 0, left: -25, bottom: 0 }}>
           <defs>
             <linearGradient id="latencyGradient" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="5%" stopColor="#6366f1" stopOpacity={0.4} />
+              <stop offset="5%" stopColor="#6366f1" stopOpacity={isDark ? 0.45 : 0.25} />
               <stop offset="95%" stopColor="#6366f1" stopOpacity={0.0} />
             </linearGradient>
           </defs>
           <XAxis
             dataKey="time"
-            stroke="#475569"
+            stroke={axisStroke}
             fontSize={10}
             tickLine={false}
             axisLine={false}
           />
           <YAxis
-            stroke="#475569"
+            stroke={axisStroke}
             fontSize={10}
             tickLine={false}
             axisLine={false}
@@ -57,10 +62,10 @@ export default function ResponseTimeChart({ pings = [] }) {
               if (active && payload && payload.length) {
                 const data = payload[0].payload;
                 return (
-                  <div className="bg-slate-900 border border-slate-700 px-2.5 py-1.5 rounded shadow-lg text-xs">
-                    <p className="font-semibold text-slate-200">{data.time}</p>
-                    <p className="text-indigo-400 font-mono">Response: {data.ms} ms</p>
-                    <p className={data.ok ? 'text-emerald-400' : 'text-rose-400'}>
+                  <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-700 px-3 py-2 rounded-xl shadow-xl text-xs">
+                    <p className="font-semibold text-slate-800 dark:text-slate-200">{data.time}</p>
+                    <p className="text-indigo-600 dark:text-indigo-400 font-mono font-medium">Response: {data.ms} ms</p>
+                    <p className={data.ok ? 'text-emerald-600 dark:text-emerald-400' : 'text-rose-600 dark:text-rose-400'}>
                       Status: {data.status} ({data.ok ? 'OK' : 'FAIL'})
                     </p>
                   </div>

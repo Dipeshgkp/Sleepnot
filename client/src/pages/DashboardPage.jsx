@@ -90,18 +90,18 @@ export default function DashboardPage() {
   const upCount = sites.filter(s => s.verified && s.active && s.last_status >= 200 && s.last_status < 400).length;
 
   return (
-    <div className="min-h-[calc(100vh-64px)] bg-slate-950 p-4 sm:p-6 lg:p-8">
+    <div className="min-h-[calc(100vh-64px)] bg-slate-50 dark:bg-slate-950 p-4 sm:p-6 lg:p-8 transition-colors duration-150">
       <div className="max-w-7xl mx-auto space-y-6">
         {/* Top Header & Actions */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-900">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-900">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-white tracking-tight flex items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-3">
               Monitored Apps
-              <span className="text-xs font-mono font-medium px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700/60">
+              <span className="text-xs font-mono font-medium px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700/60">
                 {totalSites} / 5 slots used
               </span>
             </h1>
-            <p className="text-xs sm:text-sm text-slate-400 mt-1">
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
               Active keep-alive pings running automatically every 5–14 minutes
             </p>
           </div>
@@ -110,10 +110,10 @@ export default function DashboardPage() {
             <button
               onClick={() => fetchSites(true)}
               disabled={refreshing}
-              className="p-2.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white rounded-xl transition flex items-center gap-1.5 text-xs font-medium"
+              className="p-2.5 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl shadow-sm dark:shadow-none transition flex items-center gap-1.5 text-xs font-medium"
               title="Refresh status"
             >
-              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-indigo-400' : ''}`} />
+              <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-indigo-600 dark:text-indigo-400' : ''}`} />
               <span className="hidden sm:inline">Refresh</span>
             </button>
 
@@ -130,7 +130,7 @@ export default function DashboardPage() {
 
         {/* Global Error Banner */}
         {error && (
-          <div className="p-4 bg-rose-500/10 border border-rose-500/20 rounded-2xl text-rose-300 text-sm flex items-center gap-3">
+          <div className="p-4 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 rounded-2xl text-rose-700 dark:text-rose-300 text-sm flex items-center gap-3">
             <AlertCircle className="w-5 h-5 shrink-0" />
             <span>{error}</span>
           </div>
@@ -139,21 +139,21 @@ export default function DashboardPage() {
         {/* Status Metrics Bar */}
         {totalSites > 0 && (
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            <div className="bg-slate-900/60 border border-slate-800/80 p-3.5 rounded-xl">
-              <div className="text-[11px] text-slate-400 uppercase tracking-wider font-medium">Monitored</div>
-              <div className="text-xl font-bold text-white mt-0.5">{totalSites} / 5</div>
+            <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 p-3.5 rounded-xl shadow-sm dark:shadow-none">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-wider font-medium">Monitored</div>
+              <div className="text-xl font-bold text-slate-900 dark:text-white mt-0.5">{totalSites} / 5</div>
             </div>
-            <div className="bg-slate-900/60 border border-slate-800/80 p-3.5 rounded-xl">
-              <div className="text-[11px] text-slate-400 uppercase tracking-wider font-medium">Online (Healthy)</div>
-              <div className="text-xl font-bold text-emerald-400 mt-0.5">{upCount}</div>
+            <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 p-3.5 rounded-xl shadow-sm dark:shadow-none">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-wider font-medium">Online (Healthy)</div>
+              <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">{upCount}</div>
             </div>
-            <div className="bg-slate-900/60 border border-slate-800/80 p-3.5 rounded-xl">
-              <div className="text-[11px] text-slate-400 uppercase tracking-wider font-medium">Verified</div>
-              <div className="text-xl font-bold text-indigo-400 mt-0.5">{verifiedCount}</div>
+            <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 p-3.5 rounded-xl shadow-sm dark:shadow-none">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-wider font-medium">Verified</div>
+              <div className="text-xl font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">{verifiedCount}</div>
             </div>
-            <div className="bg-slate-900/60 border border-slate-800/80 p-3.5 rounded-xl">
-              <div className="text-[11px] text-slate-400 uppercase tracking-wider font-medium">Cron Engine</div>
-              <div className="text-xl font-bold text-emerald-400 mt-0.5 flex items-center gap-1.5">
+            <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800/80 p-3.5 rounded-xl shadow-sm dark:shadow-none">
+              <div className="text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-wider font-medium">Cron Engine</div>
+              <div className="text-xl font-bold text-emerald-600 dark:text-emerald-400 mt-0.5 flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-pulse" />
                 Active
               </div>
@@ -163,7 +163,7 @@ export default function DashboardPage() {
 
         {/* Loading State */}
         {loading && (
-          <div className="py-20 flex flex-col items-center justify-center text-slate-400 gap-3">
+          <div className="py-20 flex flex-col items-center justify-center text-slate-500 dark:text-slate-400 gap-3">
             <div className="w-8 h-8 border-2 border-indigo-500 border-t-transparent rounded-full animate-spin" />
             <span className="text-sm">Loading your monitored sites...</span>
           </div>
@@ -171,13 +171,13 @@ export default function DashboardPage() {
 
         {/* Empty State */}
         {!loading && sites.length === 0 && (
-          <div className="py-20 text-center bg-slate-900/30 border border-dashed border-slate-800 rounded-3xl p-8 max-w-xl mx-auto">
-            <div className="w-12 h-12 rounded-2xl bg-indigo-600/10 border border-indigo-500/20 text-indigo-400 flex items-center justify-center mx-auto mb-4">
+          <div className="py-20 text-center bg-white dark:bg-slate-900/30 border border-dashed border-slate-300 dark:border-slate-800 rounded-3xl p-8 max-w-xl mx-auto shadow-sm dark:shadow-none">
+            <div className="w-12 h-12 rounded-2xl bg-indigo-50 dark:bg-indigo-600/10 border border-indigo-200 dark:border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-4">
               <Zap className="w-6 h-6" />
             </div>
-            <h3 className="text-lg font-bold text-white mb-2">No Monitored Sites Yet</h3>
-            <p className="text-xs sm:text-sm text-slate-400 mb-6 leading-relaxed">
-              Add your deployed backend on Render, Koyeb, or Railway. WakeUp will automatically ping it before it enters sleep mode!
+            <h3 className="text-lg font-bold text-slate-900 dark:text-white mb-2">No Monitored Sites Yet</h3>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mb-6 leading-relaxed">
+              Add your deployed backend on Render, Koyeb, or Railway. Sleepnot will automatically ping it before it enters sleep mode!
             </p>
             <button
               onClick={handleOpenAdd}

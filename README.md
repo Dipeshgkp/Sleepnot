@@ -1,31 +1,34 @@
-# ⚡ WakeUp — Free-Tier Website Keep-Alive & Monitoring Engine
+# ⚡ Sleepnot — Free-Tier Website Keep-Alive & Monitoring Engine
 
-> **WakeUp** is a full-stack, production-ready web application engineered to keep students' and indie developers' free-tier cloud deployments (Render, Koyeb, Railway, Fly.io) from sleeping by pinging them automatically on configurable intervals.
+> **Sleepnot** is a full-stack, production-ready web application engineered to keep students' and indie developers' free-tier cloud deployments (Render, Koyeb, Railway, Fly.io) from sleeping by pinging them automatically on configurable intervals.
 
 ---
 
 > [!WARNING]
 > ### ⚠️ Critical Deployment Notice
-> **WakeUp ITSELF must NOT be hosted on a sleeping free-tier host (e.g., Render Free Tier or Koyeb Free Instance).**
-> If the monitoring engine sleeps, it cannot ping your apps! Deploy WakeUp on an **always-on VPS** such as **Oracle Cloud Free Tier (Always Free Compute)**, **Hetzner Cloud (€3.50/mo)**, **DigitalOcean**, or **AWS EC2 (Free Tier)**.
+> **Sleepnot ITSELF must NOT be hosted on a sleeping free-tier host (e.g., Render Free Tier or Koyeb Free Instance).**
+> If the monitoring engine sleeps, it cannot ping your apps! Deploy Sleepnot on an **always-on VPS** such as **Oracle Cloud Free Tier (Always Free Compute)**, **Hetzner Cloud (€3.50/mo)**, **DigitalOcean**, or **AWS EC2 (Free Tier)**.
 
 ---
 
 ## 🚀 Features
 
-- **Automated Keep-Alive Pings**: Periodic HTTP GET requests executed via `node-cron` with a 30s timeout and redirect following (up to 3 hops).
+- **Automated Keep-Alive Pings**: Periodic HTTP GET requests executed via `node-cron` with a 30s timeout and redirect following (up to 3 hops). Custom User-Agent: `Sleepnot/1.0`.
 - **Abuse & SSRF Protection**:
   - Resolves target hostnames via DNS.
   - Blocks local loopback (`127.0.0.0/8`, `::1`), private subnets (`10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`), link-local/cloud metadata (`169.254.169.254`, `fe80::/10`), multicast, and broadcast addresses.
   - Limits users to 5 sites maximum.
 - **Ownership Verification**:
-  - Every added site generates a cryptographic `verify_token`.
-  - The site owner must expose `GET https://theirsite.com/wakeup-verify` returning the token.
+  - Every added site generates a cryptographic `verify_token` (`sleepnot_...`).
+  - The site owner must expose `GET https://theirsite.com/sleepnot-verify` returning the token.
   - Pinging begins only after verification is confirmed.
 - **Configurable Intervals & Schedules**:
   - Choice of **5**, **10**, or **14** minutes intervals.
   - Optional custom active hours (e.g. 09:00 to 22:00) so services can rest at night according to provider etiquette.
   - Strict 5-minute per-domain rate limit to prevent accidental spamming.
+- **Light & Dark Theme Support**:
+  - Sleek modern UI defaulting to Light mode with an instant, persistent Sun/Moon toggle.
+  - Zero-flash theme initialization syncing with `localStorage` (`sleepnot-theme`).
 - **Concurrency & Telemetry**:
   - Controlled batching using `p-limit` (20 concurrent requests).
   - Telemetry logs (status code, latency in milliseconds, uptime percentage over 24h).
@@ -55,6 +58,7 @@
 | **Security** | `helmet`, `bcryptjs`, `jsonwebtoken`, custom SSRF DNS validator |
 | **Email** | `nodemailer` |
 | **Frontend** | React 19, Vite, Tailwind CSS v4, Lucide Icons |
+| **Theme** | Light / Dark modes (default: Light, persistent) |
 | **Visualization** | `recharts` |
 
 ---
@@ -65,7 +69,7 @@
 ├── client/                     # React + Vite frontend
 │   ├── src/
 │   │   ├── components/         # Navbar, SiteCard, VerificationModal, Charts
-│   │   ├── context/            # AuthContext
+│   │   ├── context/            # AuthContext, ThemeContext
 │   │   ├── pages/              # Landing, Login, Signup, Dashboard, SiteFormModal
 │   │   └── services/           # API client
 │   └── vite.config.js          # Vite config with Tailwind & /api proxy
@@ -95,12 +99,12 @@ Create a `.env` file in `/server/.env` based on `.env.example`:
 | `NODE_ENV` | Application environment (`development` / `production`) | `production` |
 | `APP_URL` | Frontend client origin (for CORS) | `http://localhost:5173` |
 | `JWT_SECRET` | Secret key for signing authentication JWTs | Min 32 character random string |
-| `DB_PATH` | File path to the SQLite database file | `./data/wakeup.sqlite` |
+| `DB_PATH` | File path to the SQLite database file | `./data/sleepnot.sqlite` |
 | `SMTP_HOST` | Hostname of SMTP server (optional) | `smtp.gmail.com` |
 | `SMTP_PORT` | Port of SMTP server | `587` |
 | `SMTP_USER` | SMTP username / email address | `alerts@example.com` |
 | `SMTP_PASS` | SMTP application password | `your-password` |
-| `SMTP_FROM` | Sender header for outgoing alerts | `"WakeUp Alerts <no-reply@wakeup.app>"` |
+| `SMTP_FROM` | Sender header for outgoing alerts | `"Sleepnot Alerts <no-reply@sleepnot.app>"` |
 
 *Note: If `SMTP_HOST` is omitted, the email service operates in console mock mode, logging alerts to stdout.*
 
@@ -112,8 +116,8 @@ Create a `.env` file in `/server/.env` based on `.env.example`:
 
 ```bash
 # Clone repository
-git clone <repo-url>
-cd "Self Ping"
+git clone https://github.com/Dipeshgkp/Sleepnot.git
+cd Sleepnot
 
 # Install server dependencies
 cd server
@@ -157,7 +161,7 @@ Now visit Vite dev server at `http://localhost:5173`.
 
 ## 🧪 Running Integration Tests
 
-WakeUp includes automated end-to-end integration tests:
+Sleepnot includes automated end-to-end integration tests:
 
 ```bash
 # Run Phase 1 Database & Table Verifier
@@ -177,7 +181,7 @@ node server/test/phase4_5.test.js
 
 ## 🌐 Production VPS Deployment (Oracle Cloud / Hetzner)
 
-Deploy WakeUp to an always-on Linux VPS (Ubuntu 22.04 or 24.04 LTS).
+Deploy Sleepnot to an always-on Linux VPS (Ubuntu 22.04 or 24.04 LTS).
 
 ### Step 1: Provision & Install Prerequisites
 
@@ -198,8 +202,8 @@ sudo npm install -g pm2
 
 ```bash
 cd /var/www
-sudo git clone <your-repository-url> wakeup
-cd wakeup
+sudo git clone https://github.com/Dipeshgkp/Sleepnot.git sleepnot
+cd sleepnot
 
 # Install dependencies and build client
 cd client
@@ -213,31 +217,31 @@ npm install --production
 ### Step 3: Configure Environment File
 
 ```bash
-cp .env.example /var/www/wakeup/server/.env
-nano /var/www/wakeup/server/.env
+cp .env.example /var/www/sleepnot/server/.env
+nano /var/www/sleepnot/server/.env
 ```
 Ensure you set:
 - `NODE_ENV=production`
 - `PORT=5000`
 - `JWT_SECRET=<strong-random-key>`
-- `DB_PATH=/var/www/wakeup/server/data/wakeup.sqlite`
+- `DB_PATH=/var/www/sleepnot/server/data/sleepnot.sqlite`
 - `SMTP_*` credentials if email notifications are desired.
 
-### Step 4: Start WakeUp with PM2
+### Step 4: Start Sleepnot with PM2
 
 ```bash
-cd /var/www/wakeup/server
-pm2 start src/index.js --name "wakeup"
+cd /var/www/sleepnot/server
+pm2 start src/index.js --name "sleepnot"
 pm2 save
 pm2 startup
 ```
 
 ### Step 5: Configure Nginx as Reverse Proxy
 
-Create `/etc/nginx/sites-available/wakeup`:
+Create `/etc/nginx/sites-available/sleepnot`:
 ```nginx
 server {
-    server_name wakeup.yourdomain.com;
+    server_name sleepnot.yourdomain.com;
 
     location / {
         proxy_pass http://127.0.0.1:5000;
@@ -255,7 +259,7 @@ server {
 
 Enable site and reload Nginx:
 ```bash
-sudo ln -s /etc/nginx/sites-available/wakeup /etc/nginx/sites-enabled/
+sudo ln -s /etc/nginx/sites-available/sleepnot /etc/nginx/sites-enabled/
 sudo nginx -t
 sudo systemctl reload nginx
 ```
@@ -264,20 +268,20 @@ sudo systemctl reload nginx
 
 ```bash
 sudo apt install -y certbot python3-certbot-nginx
-sudo certbot --nginx -d wakeup.yourdomain.com
+sudo certbot --nginx -d sleepnot.yourdomain.com
 ```
 
-Your WakeUp instance is now live 24/7 with automatic restarts, TLS encryption, and reliable ping execution!
+Your Sleepnot instance is now live 24/7 with automatic restarts, TLS encryption, and reliable ping execution!
 
 ---
 
 ## ⚖️ Ethics & Good Citizen Practices
 
-- **Only monitor your own apps**: Always verify ownership using the `/wakeup-verify` token.
+- **Only monitor your own apps**: Always verify ownership using the `/sleepnot-verify` token.
 - **Set realistic intervals**: Pinging every 10 or 14 minutes is sufficient to keep standard Render/Koyeb web containers awake.
 - **Use active hours**: If your app is a student portfolio, set active hours between 08:00 and 22:00 so hosting providers can conserve server energy overnight.
 
 ---
 
 ## 📄 License
-MIT © WakeUp Contributors
+MIT © Sleepnot Contributors
