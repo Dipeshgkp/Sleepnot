@@ -136,7 +136,7 @@ export default function SiteCard({
             </div>
             <button
               onClick={() => onOpenVerify(site)}
-              className="px-2.5 py-1 text-xs font-semibold bg-amber-500 hover:bg-amber-400 text-slate-950 rounded-lg transition shrink-0"
+              className="px-2.5 py-1 text-xs font-semibold bg-amber-500 hover:bg-amber-400 active:scale-[0.98] text-slate-950 rounded-lg transition shrink-0 cursor-pointer"
             >
               Verify Now
             </button>
@@ -184,7 +184,8 @@ export default function SiteCard({
           <button
             onClick={handleToggle}
             disabled={toggling}
-            className={`p-2 rounded-lg text-xs font-medium border transition flex items-center gap-1 ${
+            aria-label={site.active ? `Pause monitoring for ${site.name}` : `Resume monitoring for ${site.name}`}
+            className={`p-2 rounded-lg text-xs font-medium border transition flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.98] ${
               site.active
                 ? 'bg-slate-100 hover:bg-slate-200 text-slate-700 border-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 dark:text-slate-300 dark:border-slate-700'
                 : 'bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20 dark:text-emerald-400 dark:border-emerald-500/30'
@@ -199,7 +200,8 @@ export default function SiteCard({
           <button
             onClick={handlePingNow}
             disabled={pinging}
-            className="p-2 rounded-lg text-xs font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20 dark:text-emerald-400 dark:border-emerald-500/30 transition flex items-center gap-1"
+            aria-label={`Ping ${site.name} now`}
+            className="p-2 rounded-lg text-xs font-medium bg-emerald-50 hover:bg-emerald-100 active:scale-[0.98] text-emerald-700 border border-emerald-200 dark:bg-emerald-500/10 dark:hover:bg-emerald-500/20 dark:text-emerald-400 dark:border-emerald-500/30 transition flex items-center gap-1 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
             title="Execute ping right now"
           >
             <Zap className={`w-3.5 h-3.5 ${pinging ? 'animate-bounce text-amber-500' : ''}`} />
@@ -211,7 +213,8 @@ export default function SiteCard({
           {/* Verification info button */}
           <button
             onClick={() => onOpenVerify(site)}
-            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 rounded-lg transition"
+            aria-label={`View verification instructions for ${site.name}`}
+            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 rounded-lg transition cursor-pointer active:scale-[0.95]"
             title="View verification instructions"
           >
             <ShieldCheck className="w-4 h-4 text-amber-500" />
@@ -220,7 +223,8 @@ export default function SiteCard({
           {/* Edit button */}
           <button
             onClick={() => onEdit(site)}
-            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 rounded-lg transition"
+            aria-label={`Edit ${site.name}`}
+            className="p-2 text-slate-500 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-white dark:hover:bg-slate-800 rounded-lg transition cursor-pointer active:scale-[0.95]"
             title="Edit settings"
           >
             <Edit3 className="w-4 h-4" />
@@ -230,7 +234,8 @@ export default function SiteCard({
           <button
             onClick={handleDelete}
             disabled={deleting}
-            className="p-2 text-slate-500 hover:text-rose-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:text-rose-400 dark:hover:bg-slate-800 rounded-lg transition"
+            aria-label={`Delete ${site.name}`}
+            className="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-500/10 dark:text-slate-400 dark:hover:text-rose-400 rounded-lg transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed active:scale-[0.95]"
             title="Delete site"
           >
             <Trash2 className="w-4 h-4" />

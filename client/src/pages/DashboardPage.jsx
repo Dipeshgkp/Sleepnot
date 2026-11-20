@@ -124,7 +124,8 @@ export default function DashboardPage() {
             <button
               onClick={() => fetchSites(true)}
               disabled={refreshing}
-              className="p-2.5 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl shadow-sm dark:shadow-none transition flex items-center gap-1.5 text-xs font-medium"
+              aria-label="Refresh status"
+              className="p-2.5 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl shadow-sm dark:shadow-none transition flex items-center gap-1.5 text-xs font-medium cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
               title="Refresh status"
             >
               <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-emerald-600 dark:text-emerald-400' : ''}`} />
@@ -134,7 +135,8 @@ export default function DashboardPage() {
             <button
               onClick={handleOpenAdd}
               disabled={totalSites >= 5}
-              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl shadow-lg shadow-emerald-600/25 transition flex items-center gap-2 text-sm font-semibold"
+              aria-label="Add new site"
+              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl shadow-lg shadow-emerald-600/25 transition flex items-center gap-2 text-sm font-semibold cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed"
             >
               <Plus className="w-4 h-4" />
               <span>+ Add Site</span>
@@ -261,7 +263,8 @@ export default function DashboardPage() {
                 <div className="pt-2 flex flex-wrap items-center gap-4">
                   <button
                     onClick={handleOpenAdd}
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-sm font-semibold shadow-lg shadow-emerald-600/25 transition"
+                    aria-label="Add your first site"
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white rounded-xl text-sm font-semibold shadow-lg shadow-emerald-600/25 transition cursor-pointer"
                   >
                     <Plus className="w-4 h-4" />
                     <span>+ Add Your First Site</span>

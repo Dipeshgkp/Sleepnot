@@ -11,6 +11,7 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
+  // Synchronize editSite data
   useEffect(() => {
     if (editSite) {
       setName(editSite.name || '');
@@ -33,6 +34,28 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
     }
     setError('');
   }, [editSite, isOpen]);
+
+  // Handle Escape key to dismiss modal
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  // Lock body scroll when modal is active
+  useEffect(() => {
+    if (!isOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => {
+      document.body.style.overflow = prevOverflow;
+    };
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
@@ -59,17 +82,31 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
     }
   };
 
+  const handleBackdropClick = (e) => {
+    if (e.target === e.currentTarget) {
+      onClose();
+    }
+  };
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 dark:bg-black/75 backdrop-blur-sm animate-in fade-in duration-200">
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative">
+    <div
+      onClick={handleBackdropClick}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 dark:bg-black/75 backdrop-blur-sm animate-in fade-in duration-200"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="site-form-modal-title"
+    >
+      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-lg w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
         <button
           onClick={onClose}
-          className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+          type="button"
+          aria-label="Close modal"
+          className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
 
-        <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-1">
+        <h3 id="site-form-modal-title" className="text-xl font-bold text-slate-900 dark:text-white mb-1">
           {editSite ? 'Edit Monitored Site' : 'Add New Site'}
         </h3>
         <p className="text-xs text-slate-500 dark:text-slate-400 mb-5">
@@ -86,39 +123,47 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
         <form onSubmit={handleSubmit} className="space-y-4">
           {/* Site Name */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5">
+            <label
+              htmlFor="site-name"
+              className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 cursor-pointer"
+            >
               Site / Project Name
             </label>
             <input
+              id="site-name"
               type="text"
               required
               placeholder="e.g. My Portfolio API"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+              className="w-full px-3.5 py-2.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-colors"
             />
           </div>
 
           {/* Target URL */}
           <div>
-            <label className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 flex items-center justify-between">
+            <label
+              htmlFor="site-url"
+              className="block text-xs font-semibold uppercase tracking-wider text-slate-700 dark:text-slate-300 mb-1.5 flex items-center justify-between cursor-pointer"
+            >
               <span>Website URL</span>
               <span className="text-[10px] text-slate-500 dark:text-slate-400 font-normal">HTTP / HTTPS only</span>
             </label>
             <div className="relative">
-              <Globe className="w-4 h-4 text-slate-400 absolute left-3.5 top-3" />
+              <Globe className="w-4 h-4 text-slate-400 absolute left-3.5 top-3 pointer-events-none" />
               <input
+                id="site-url"
                 type="url"
                 required
                 placeholder="https://my-app.onrender.com"
                 value={url}
                 onChange={(e) => setUrl(e.target.value)}
-                className="w-full pl-10 pr-3.5 py-2.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600"
+                className="w-full pl-10 pr-3.5 py-2.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-colors"
               />
             </div>
             {editSite && (
               <p className="text-[11px] text-amber-600 dark:text-amber-400/90 mt-1 flex items-center gap-1">
-                <Info className="w-3 h-3" /> Changing URL requires re-verifying ownership.
+                <Info className="w-3 h-3 shrink-0" /> Changing URL requires re-verifying ownership.
               </p>
             )}
           </div>
@@ -138,9 +183,9 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
                   type="button"
                   key={opt.val}
                   onClick={() => setIntervalMin(opt.val)}
-                  className={`p-2.5 rounded-xl border text-center transition ${
+                  className={`p-2.5 rounded-xl border text-center transition cursor-pointer ${
                     intervalMin === opt.val
-                      ? 'bg-emerald-50 dark:bg-emerald-600/20 border-emerald-500 text-emerald-900 dark:text-white font-medium'
+                      ? 'bg-emerald-50 dark:bg-emerald-600/20 border-emerald-500 text-emerald-900 dark:text-white font-medium shadow-sm'
                       : 'bg-slate-50 dark:bg-slate-950 border-slate-200 dark:border-slate-800 text-slate-600 dark:text-slate-400 hover:border-slate-300 dark:hover:border-slate-700'
                   }`}
                 >
@@ -155,7 +200,9 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
           <div className="pt-2 border-t border-slate-200 dark:border-slate-800/80">
             <div className="flex items-center justify-between">
               <div>
-                <span className="text-sm font-medium text-slate-800 dark:text-slate-200">Custom Active Hours</span>
+                <label htmlFor="enableHours" className="text-sm font-medium text-slate-800 dark:text-slate-200 cursor-pointer block">
+                  Custom Active Hours
+                </label>
                 <p className="text-xs text-slate-500 dark:text-slate-400">Only ping during specific hours of the day</p>
               </div>
               <input
@@ -170,21 +217,27 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
             {enableHours && (
               <div className="grid grid-cols-2 gap-3 mt-3 p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 animate-in fade-in">
                 <div>
-                  <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">Start Time</label>
+                  <label htmlFor="active-from-time" className="block text-xs text-slate-600 dark:text-slate-400 mb-1 cursor-pointer">
+                    Start Time
+                  </label>
                   <input
+                    id="active-from-time"
                     type="time"
                     value={activeFrom}
                     onChange={(e) => setActiveFrom(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white text-xs"
+                    className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white text-xs focus:outline-none focus:border-emerald-600"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs text-slate-600 dark:text-slate-400 mb-1">End Time</label>
+                  <label htmlFor="active-to-time" className="block text-xs text-slate-600 dark:text-slate-400 mb-1 cursor-pointer">
+                    End Time
+                  </label>
                   <input
+                    id="active-to-time"
                     type="time"
                     value={activeTo}
                     onChange={(e) => setActiveTo(e.target.value)}
-                    className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white text-xs"
+                    className="w-full px-3 py-1.5 bg-white dark:bg-slate-900 border border-slate-300 dark:border-slate-800 rounded-lg text-slate-900 dark:text-white text-xs focus:outline-none focus:border-emerald-600"
                   />
                 </div>
               </div>
@@ -196,14 +249,14 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
+              className="px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={loading}
-              className="px-5 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 rounded-lg shadow-lg shadow-emerald-600/25 transition flex items-center gap-2"
+              className="px-5 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 rounded-lg shadow-lg shadow-emerald-600/25 transition flex items-center gap-2 cursor-pointer active:scale-98"
             >
               {loading && <span className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />}
               {editSite ? 'Save Changes' : '+ Add Site'}
