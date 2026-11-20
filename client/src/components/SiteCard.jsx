@@ -84,7 +84,9 @@ export default function SiteCard({
   const formatLastPing = (iso) => {
     if (!iso) return 'Never';
     try {
-      const d = new Date(iso + (iso.includes('Z') ? '' : 'Z'));
+      const isoStr = String(iso);
+      const d = new Date(isoStr + (isoStr.includes('Z') ? '' : 'Z'));
+      if (isNaN(d.getTime())) return 'Just now';
       const diffMs = Date.now() - d.getTime();
       const diffMins = Math.floor(diffMs / 60000);
       if (diffMins < 1) return 'Just now';
@@ -94,7 +96,7 @@ export default function SiteCard({
       if (diffHrs < 24) return `${diffHrs}h ago`;
       return d.toLocaleDateString();
     } catch (e) {
-      return iso;
+      return 'Just now';
     }
   };
 

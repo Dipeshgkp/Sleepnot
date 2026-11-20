@@ -585,6 +585,12 @@ router.post('/:id/ping-now', pingNowLimiter, async (req, res, next) => {
     res.json({
       message: 'Ping executed',
       result: pingResult,
+      ping: {
+        status: pingResult.status,
+        response_ms: pingResult.responseMs,
+        ok: pingResult.ok,
+        created_at: new Date().toISOString(),
+      },
       site: formatSiteJson(updatedSite, uptime24h, formattedPings),
     });
   } catch (err) {

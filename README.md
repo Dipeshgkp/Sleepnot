@@ -24,10 +24,12 @@
   - Response stream abort cap (64 KB): prevents Out-Of-Memory (OOM) memory bombs from infinite or large target streams.
   - Unverified site manual ping block (`verified: false` cannot trigger pings, preventing DDoS exploitation).
   - Rate limiting with `express-rate-limit` and `trust proxy: 1` for accurate client IP identification on Render.
-- **Ownership Verification**:
-  - Every added site generates a cryptographic `verify_token` (`sleepnot_...`).
-  - The site owner must expose `GET https://theirsite.com/sleepnot-verify` returning the token.
-  - Pinging begins only after verification is confirmed.
+- **Ownership Verification (Multi-Framework & Zero-Code Meta Tag)**:
+  - Every added site generates a unique cryptographic `verify_token` (`sleepnot_...`).
+  - Supports two seamless verification paths:
+    1. **Zero-Code Meta Tag & Static Files**: Paste `<meta name="sleepnot-verify" content="sleepnot_...">` inside your HTML `<head>` or upload `/.well-known/sleepnot-verify.txt`.
+    2. **Dedicated Route Snippets**: One-click snippets and tailored AI prompts for **Express.js**, **Next.js (App Router)**, **Python (Flask)**, and **Python (FastAPI)** exposing `GET /sleepnot-verify`.
+  - Pinging begins only after verification is confirmed to prevent DDoS exploitation and unauthorized keep-alive loops.
 - **Configurable Intervals & Schedules**:
   - Choice of **5**, **10**, or **14** minutes intervals.
   - Optional custom active hours (e.g. 09:00 to 22:00) so services can rest at night according to provider etiquette.
@@ -127,8 +129,8 @@ Create a `.env` file in `/server/.env` based on `.env.example`:
 
 ```bash
 # Clone repository
-git clone https://github.com/sleepnot/sleepnot.git
-cd sleepnot
+git clone https://github.com/Dipeshgkp/Sleepnot.git
+cd Sleepnot
 
 # Install server dependencies
 cd server
@@ -217,7 +219,7 @@ You can easily deploy Sleepnot as a Web Service on [Render](https://render.com) 
 4. Click **Connect** > **Drivers** > copy your connection string (`mongodb+srv://...`).
 
 ### Step 2: Deploy on Render
-1. Connect your GitHub repository (`https://github.com/sleepnot/sleepnot`) to Render as a **Web Service**.
+1. Connect your GitHub repository (`https://github.com/Dipeshgkp/Sleepnot`) to Render as a **Web Service**.
 2. Configure settings:
    - **Environment**: `Node`
    - **Region**: Choose the closest region (e.g., Oregon, Frankfurt, Singapore)

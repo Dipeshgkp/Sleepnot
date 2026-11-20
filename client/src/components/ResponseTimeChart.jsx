@@ -13,11 +13,16 @@ export default function ResponseTimeChart({ pings = [] }) {
     );
   }
 
-  const chartData = pings.map((p, idx) => {
+  const chartData = (pings || []).map((p, idx) => {
     let timeLabel = '';
     try {
-      const d = new Date(p.created_at + (p.created_at.includes('Z') ? '' : 'Z'));
-      timeLabel = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      const createdAt = p.created_at || p.createdAt;
+      if (createdAt) {
+        const d = new Date(createdAt + (String(createdAt).includes('Z') ? '' : 'Z'));
+        timeLabel = d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      } else {
+        timeLabel = `#${idx + 1}`;
+      }
     } catch (e) {
       timeLabel = `#${idx + 1}`;
     }
@@ -25,9 +30,9 @@ export default function ResponseTimeChart({ pings = [] }) {
     return {
       index: idx + 1,
       time: timeLabel,
-      ms: p.response_ms,
-      status: p.status_code,
-      ok: p.ok === 1,
+      ms: p.response_ms !== undefined ? p.response_ms : (p.responseMs || 0),
+      status: p.status_code !== undefined ? p.status_code : (p.statusCode || 200),
+      ok: p.ok === 1 || p.ok === true,
     };
   });
 

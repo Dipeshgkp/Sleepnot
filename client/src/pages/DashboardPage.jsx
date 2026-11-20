@@ -66,10 +66,22 @@ export default function DashboardPage() {
   const handlePingNow = async (id) => {
     try {
       const data = await pingSiteNow(id);
-      setSites(prev => prev.map(s => s.id === id ? { ...s, last_ping: data.ping, last_status: data.ping.status, last_ping_at: data.ping.created_at } : s));
+      if (data.site) {
+        setSites(prev => prev.map(s => (s.id === id || s._id === id) ? { ...s, ...data.site } : s));
+      } else if (data.ping || data.result) {
+        const pingStatus = data.ping?.status || data.result?.status;
+        const pingAt = data.ping?.created_at || new Date().toISOString();
+        setSites(prev => prev.map(s => (s.id === id || s._id === id) ? {
+          ...s,
+          last_status: pingStatus,
+          last_ping_at: pingAt,
+        } : s));
+      }
       setError(null);
     } catch (err) {
-      setError(err.message || 'Ping-now failed');
+      console.error('Ping-now failed:', err);
+      const message = err.response?.data?.error || err.data?.error || err.message || 'Ping-now failed';
+      setError(typeof message === 'string' ? message : JSON.stringify(message));
     }
   };
 

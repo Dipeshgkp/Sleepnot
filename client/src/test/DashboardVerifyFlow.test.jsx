@@ -124,4 +124,35 @@ describe('Dashboard Verification Flow', () => {
       expect(screen.getByText('Verify Site Ownership')).toBeInTheDocument();
     });
   });
+
+  it('handles pingSiteNow successfully without throwing rendering errors', async () => {
+    const verifiedSite = {
+      ...mockUnverifiedSite,
+      verified: 1,
+      last_status: 200,
+    };
+    api.getSites.mockResolvedValue({ sites: [verifiedSite] });
+    api.pingSiteNow.mockResolvedValue({
+      message: 'Ping executed',
+      result: { status: 200, responseMs: 120, ok: 1 },
+      site: {
+        ...verifiedSite,
+        last_status: 200,
+        last_ping_at: '2026-11-20T20:00:00.000Z',
+      },
+    });
+
+    renderDashboard();
+
+    await waitFor(() => {
+      expect(screen.getByRole('button', { name: /ping direct transfer now/i })).toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /ping direct transfer now/i }));
+
+    await waitFor(() => {
+      expect(api.pingSiteNow).toHaveBeenCalledWith('site_render_1');
+      expect(screen.queryByText(/something went wrong/i)).not.toBeInTheDocument();
+    });
+  });
 });
