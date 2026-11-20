@@ -13,7 +13,6 @@ import {
   AlertCircle,
   Eye,
   EyeOff,
-  Shield,
 } from 'lucide-react';
 
 export default function SettingsPage() {
@@ -100,23 +99,25 @@ export default function SettingsPage() {
     }
   };
 
-  // Handle data export (JSON download)
+  // Handle JSON export
   const handleExportData = async () => {
     setExportError('');
     setExportLoading(true);
     try {
-      const data = await api.exportData();
-      const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+      const data = await api.exportUserData();
+      const blob = new Blob([JSON.stringify(data, null, 2)], {
+        type: 'application/json',
+      });
       const url = URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `sleepnot-data-${new Date().toISOString().split('T')[0]}.json`;
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `sleepnot-data-export-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
       URL.revokeObjectURL(url);
     } catch (err) {
-      setExportError(err.message || 'Failed to export account data.');
+      setExportError(err.message || 'Failed to generate data export.');
     } finally {
       setExportLoading(false);
     }
@@ -128,11 +129,12 @@ export default function SettingsPage() {
     setDelError('');
 
     if (delConfirmText !== 'DELETE') {
-      setDelError('You must type DELETE in all uppercase to confirm.');
+      setDelError('Please type DELETE in all caps to confirm account removal.');
       return;
     }
 
-    if (!window.confirm('Are you absolutely sure? This will delete all your monitored sites and telemetry history permanently.')) {
+    if (!delPassword) {
+      setDelError('Password is required to permanently delete your account.');
       return;
     }
 
@@ -148,7 +150,7 @@ export default function SettingsPage() {
   };
 
   return (
-    <div className="py-10 md:py-16 min-h-[calc(100vh-64px)]">
+    <div className="py-10 md:py-16 min-h-[calc(100vh-72px)] transition-colors duration-150">
       <MetaTags
         title="Account Settings"
         description="Manage your Sleepnot account password, email notification preferences, export your data, or delete your account."
@@ -158,8 +160,8 @@ export default function SettingsPage() {
       <Container size="5xl">
         <div className="space-y-10">
           {/* Header */}
-          <div className="border-b border-slate-200 dark:border-slate-800 pb-6">
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+          <div className="border-b border-[#DCEBE2] dark:border-slate-800 pb-6">
+            <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-normal">
               Account & Data Settings
             </h1>
             <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
@@ -168,7 +170,7 @@ export default function SettingsPage() {
           </div>
 
           {/* Section 1: Email Alert Preferences */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm dark:shadow-none space-y-4">
+          <div className="bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none space-y-4">
             <div className="flex items-start justify-between gap-4">
               <div className="space-y-1">
                 <div className="flex items-center gap-2">
@@ -216,7 +218,7 @@ export default function SettingsPage() {
           </div>
 
           {/* Section 2: Change Password */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm dark:shadow-none space-y-6">
+          <div className="bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none space-y-6">
             <div className="flex items-center gap-2">
               <KeyRound className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
               <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
@@ -249,7 +251,7 @@ export default function SettingsPage() {
                     required
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition pr-10"
+                    className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-[#DCEBE2] dark:border-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition pr-10"
                   />
                   <button
                     type="button"
@@ -273,7 +275,7 @@ export default function SettingsPage() {
                       required
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition pr-10"
+                      className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-[#DCEBE2] dark:border-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition pr-10"
                     />
                     <button
                       type="button"
@@ -295,7 +297,7 @@ export default function SettingsPage() {
                     required
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className="w-full px-4 py-2.5 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
+                    className="w-full px-4 py-2.5 rounded-xl bg-white dark:bg-slate-950 border border-[#DCEBE2] dark:border-slate-800 text-sm text-slate-900 dark:text-white focus:outline-none focus:ring-2 focus:ring-emerald-500 transition"
                   />
                 </div>
               </div>
@@ -311,7 +313,7 @@ export default function SettingsPage() {
           </div>
 
           {/* Section 3: Data Export (DPDP & GDPR Compliance) */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-sm dark:shadow-none space-y-4">
+          <div className="bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none space-y-4">
             <div className="flex items-center gap-2">
               <Download className="w-5 h-5 text-emerald-600 dark:text-emerald-400" />
               <h2 className="text-base sm:text-lg font-bold text-slate-900 dark:text-white">
@@ -334,7 +336,7 @@ export default function SettingsPage() {
                 type="button"
                 onClick={handleExportData}
                 disabled={exportLoading}
-                className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer disabled:opacity-50"
+                className="inline-flex items-center gap-2 px-5 py-2.5 bg-white hover:bg-[#EAF5EE] dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-[#CFE3D6] dark:border-slate-700 rounded-xl text-xs sm:text-sm font-semibold transition cursor-pointer disabled:opacity-50"
               >
                 <Download className="w-4 h-4" />
                 <span>{exportLoading ? 'Generating Export...' : 'Download JSON Export'}</span>

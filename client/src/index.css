@@ -2,9 +2,85 @@
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+:root {
+  /* Sleepnot Mint Design Tokens (Light Mode) */
+  --color-slate-50: #F3F9F5;       /* Page background */
+  --color-slate-100: #EAF5EE;      /* Secondary/ghost hover bg */
+  --color-slate-200: #DCEBE2;      /* 1px subtle borders (cards, navbar, modals, inputs) */
+  --color-slate-300: #CFE3D6;      /* Secondary/ghost button borders */
+  --color-slate-500: #5B6B62;      /* Muted text (WCAG AA contrast: 4.8:1 on #F3F9F5, 5.2:1 on #FFFFFF) */
+  --color-slate-600: #5B6B62;      /* Secondary text */
+  --color-slate-700: #33443B;      /* Intermediate headings/labels */
+  --color-slate-800: #1B2B23;      /* Dark text elements */
+  --color-slate-900: #0F1F17;      /* Primary heading & body text */
+
+  /* Emerald brand accents */
+  --color-emerald-500: #10B981;
+  --color-emerald-600: #059669;
+  --color-emerald-700: #047857;
+
+  /* Semantic Design Tokens */
+  --bg-page: #F3F9F5;
+  --bg-page-wash: #E6F4EC;
+  --bg-surface: #FFFFFF;
+  --border-subtle: #DCEBE2;
+  --border-button: #CFE3D6;
+  --bg-btn-hover: #EAF5EE;
+  --text-main: #0F1F17;
+  --text-muted: #5B6B62;
+  --card-shadow: 0 1px 2px rgba(15, 60, 35, 0.05);
+}
+
+.dark {
+  /* Preserved dark mode slate palette */
+  --color-slate-50: #f8fafc;
+  --color-slate-100: #f1f5f9;
+  --color-slate-200: #e2e8f0;
+  --color-slate-300: #cbd5e1;
+  --color-slate-400: #94a3b8;
+  --color-slate-500: #64748b;
+  --color-slate-600: #475569;
+  --color-slate-700: #334155;
+  --color-slate-800: #1e293b;
+  --color-slate-900: #0f172a;
+  --color-slate-950: #020617;
+
+  --color-emerald-400: #34d399;
+  --color-emerald-500: #10b981;
+  --color-emerald-600: #059669;
+
+  --bg-page: #020617;
+  --bg-page-wash: #020617;
+  --bg-surface: #0f172a;
+  --border-subtle: #1e293b;
+  --border-button: #334155;
+  --bg-btn-hover: #1e293b;
+  --text-main: #f8fafc;
+  --text-muted: #94a3b8;
+  --card-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+@theme {
+  --color-page: var(--bg-page);
+  --color-page-wash: var(--bg-page-wash);
+  --color-surface: var(--bg-surface);
+  --color-subtle-border: var(--border-subtle);
+  --color-btn-border: var(--border-button);
+  --color-btn-hover: var(--bg-btn-hover);
+  --color-text-main: var(--text-main);
+  --color-text-muted: var(--text-muted);
+}
+
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 antialiased font-sans transition-colors duration-150;
+    background-color: var(--bg-page);
+    color: var(--text-main);
+    background-image: linear-gradient(180deg, var(--bg-page-wash) 0px, var(--bg-page) 400px);
+    background-repeat: no-repeat;
     min-height: 100vh;
+    font-family: inherit;
+    -webkit-font-smoothing: antialiased;
+    transition-property: color, background-color;
+    transition-duration: 150ms;
   }
 }

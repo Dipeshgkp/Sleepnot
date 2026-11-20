@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { AlertCircle, ArrowRight, Lock, Mail, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock, Eye, EyeOff, ArrowRight, AlertCircle } from 'lucide-react';
 import SleepnotLogo from '../components/SleepnotLogo';
 
 export default function SignupPage() {
@@ -11,15 +11,14 @@ export default function SignupPage() {
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [termsAccepted, setTermsAccepted] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
-
   const { signup } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setError('');
+    setError(null);
 
     if (password !== confirmPassword) {
       setError('Passwords do not match');
@@ -27,30 +26,30 @@ export default function SignupPage() {
     }
 
     if (password.length < 6) {
-      setError('Password must be at least 6 characters long');
+      setError('Password must be at least 6 characters');
       return;
     }
 
     if (!termsAccepted) {
-      setError('You must agree to the Terms of Service and Privacy Policy to register.');
+      setError('Please accept the Terms of Service and Privacy Policy to create an account');
       return;
     }
 
     setLoading(true);
 
     try {
-      await signup(email, password, termsAccepted);
+      await signup(email, password);
       navigate('/dashboard');
     } catch (err) {
-      setError(err.message || 'Failed to create account. Please try again.');
+      setError(err.response?.data?.error || 'Registration failed');
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <div className="min-h-[calc(100vh-64px)] flex items-center justify-center p-4 bg-slate-50 dark:bg-slate-950 transition-colors duration-150">
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-xl dark:shadow-2xl">
+    <div className="min-h-[calc(100vh-72px)] flex items-center justify-center p-4 transition-colors duration-150">
+      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 rounded-2xl p-8 shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-2xl">
         <div className="text-center mb-6">
           <div className="flex justify-center mb-3">
             <SleepnotLogo iconOnly height={44} />
@@ -84,7 +83,7 @@ export default function SignupPage() {
                 placeholder="student@university.edu"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                className="w-full pl-10 pr-3.5 py-2.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-colors"
+                className="w-full pl-10 pr-3.5 py-2.5 bg-white dark:bg-slate-950 border border-[#DCEBE2] dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-colors"
               />
             </div>
           </div>
@@ -106,7 +105,7 @@ export default function SignupPage() {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="w-full pl-10 pr-10 py-2.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-colors"
+                className="w-full pl-10 pr-10 py-2.5 bg-white dark:bg-slate-950 border border-[#DCEBE2] dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-colors"
               />
               <button
                 type="button"
@@ -136,7 +135,7 @@ export default function SignupPage() {
                 placeholder="••••••••"
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
-                className="w-full pl-10 pr-10 py-2.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-colors"
+                className="w-full pl-10 pr-10 py-2.5 bg-white dark:bg-slate-950 border border-[#DCEBE2] dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-colors"
               />
               <button
                 type="button"
@@ -173,7 +172,7 @@ export default function SignupPage() {
           <button
             type="submit"
             disabled={loading || !termsAccepted}
-            className="w-full mt-2 py-3 px-4 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-medium rounded-xl shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2 cursor-pointer active:scale-98 disabled:cursor-not-allowed"
+            className="w-full mt-2 py-3 px-4 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-medium rounded-xl shadow-sm shadow-emerald-600/25 transition flex items-center justify-center gap-2 cursor-pointer active:scale-98 disabled:cursor-not-allowed"
           >
             {loading ? (
               <span className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
@@ -194,7 +193,7 @@ export default function SignupPage() {
         </p>
 
         {/* Slim Legal Links Row */}
-        <div className="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800 text-center flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-500">
+        <div className="mt-8 pt-6 border-t border-[#DCEBE2] dark:border-slate-800 text-center flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-500">
           <Link to="/privacy" className="hover:text-emerald-600 dark:hover:text-emerald-400">Privacy Policy</Link>
           <span>·</span>
           <Link to="/terms" className="hover:text-emerald-600 dark:hover:text-emerald-400">Terms of Service</Link>

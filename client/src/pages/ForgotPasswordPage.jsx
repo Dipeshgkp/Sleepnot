@@ -26,8 +26,8 @@ export default function ForgotPasswordPage() {
   };
 
   return (
-    <div className="min-h-[calc(100vh-64px)] flex items-center justify-center p-4 bg-slate-50 dark:bg-slate-950 transition-colors duration-150">
-      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-xl dark:shadow-2xl">
+    <div className="min-h-[calc(100vh-72px)] flex items-center justify-center p-4 transition-colors duration-150">
+      <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 rounded-2xl p-8 shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-2xl">
         <div className="text-center mb-6">
           <div className="flex justify-center mb-3">
             <SleepnotLogo iconOnly height={44} />
@@ -89,7 +89,7 @@ export default function ForgotPasswordPage() {
                   placeholder="student@university.edu"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  className="w-full pl-10 pr-3.5 py-2.5 bg-white dark:bg-slate-950 border border-slate-300 dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-colors"
+                  className="w-full pl-10 pr-3.5 py-2.5 bg-white dark:bg-slate-950 border border-[#DCEBE2] dark:border-slate-800 rounded-xl text-slate-900 dark:text-white placeholder-slate-400 dark:placeholder-slate-500 text-sm focus:outline-none focus:border-emerald-600 focus:ring-1 focus:ring-emerald-600 transition-colors"
                 />
               </div>
             </div>
@@ -97,7 +97,7 @@ export default function ForgotPasswordPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full mt-2 py-3 px-4 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-medium rounded-xl shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+              className="w-full mt-2 py-3 px-4 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-medium rounded-xl shadow-sm shadow-emerald-600/25 transition flex items-center justify-center gap-2 cursor-pointer active:scale-98"
             >
               {loading ? (
                 <span className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />

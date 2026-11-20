@@ -42,6 +42,7 @@ export const api = {
   updateAlertPreferences: (downRecoveryEmails) =>
     request('/auth/alert-preferences', { method: 'PUT', body: JSON.stringify({ downRecoveryEmails }) }),
   exportData: () => request('/auth/export-data'),
+  exportUserData: () => request('/auth/export-data'),
   deleteAccount: (password, confirmText) =>
     request('/auth/account', { method: 'DELETE', body: JSON.stringify({ password, confirmText }) }),
 
@@ -59,4 +60,31 @@ export const api = {
   deleteSite: (id) => request(`/sites/${id}`, { method: 'DELETE' }),
   verifySite: (id) => request(`/sites/${id}/verify`, { method: 'POST' }),
   pingNow: (id) => request(`/sites/${id}/ping-now`, { method: 'POST' }),
+  pingSiteNow: (id) => request(`/sites/${id}/ping-now`, { method: 'POST' }),
 };
+
+export const {
+  me,
+  login,
+  signup,
+  forgotPassword,
+  resetPassword,
+  logout,
+  changePassword,
+  updateAlertPreferences,
+  exportData,
+  exportUserData,
+  deleteAccount,
+  sendContact,
+  optOutDomain,
+  getStatus,
+  getSites,
+  getSite,
+  createSite,
+  updateSite,
+  toggleSite,
+  deleteSite,
+  verifySite,
+  pingNow,
+  pingSiteNow,
+} = api;

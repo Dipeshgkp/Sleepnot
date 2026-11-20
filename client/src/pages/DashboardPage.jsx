@@ -1,82 +1,73 @@
-import React, { useState, useEffect } from 'react';
-import { api } from '../services/api';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Helmet } from 'react-helmet-async';
+import { RefreshCw, AlertCircle, Zap, ShieldAlert } from 'lucide-react';
+import { getSites, toggleSite, deleteSite, pingSiteNow } from '../services/api';
 import SiteCard from '../components/SiteCard';
 import SiteFormModal from './SiteFormModal';
 import VerificationModal from '../components/VerificationModal';
-import { Plus, RefreshCw, AlertCircle, Zap, Shield, CheckCircle2, Clock, Activity, ArrowRight } from 'lucide-react';
 
 export default function DashboardPage() {
   const [sites, setSites] = useState([]);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState('');
+  const [error, setError] = useState(null);
 
-  // Modals
+  // Modal States
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingSite, setEditingSite] = useState(null);
   const [verifyingSite, setVerifyingSite] = useState(null);
 
-  const fetchSites = async (showRefreshIndicator = false) => {
-    if (showRefreshIndicator) setRefreshing(true);
+  // ----------------------------------------------------
+  // Data Fetching
+  // ----------------------------------------------------
+  const fetchSites = useCallback(async (isManualRefresh = false) => {
     try {
-      const data = await api.getSites();
+      if (isManualRefresh) setRefreshing(true);
+      setError(null);
+      const data = await getSites();
       setSites(data.sites || []);
-      setError('');
     } catch (err) {
-      setError(err.message || 'Failed to load sites');
+      setError(err.response?.data?.error || 'Failed to load sites');
     } finally {
       setLoading(false);
-      setRefreshing(false);
+      if (isManualRefresh) setRefreshing(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     fetchSites();
-
-    // Auto refresh every 30 seconds to reflect cron pings
-    const interval = setInterval(() => {
-      fetchSites();
-    }, 30000);
-
+    const interval = setInterval(() => fetchSites(), 30000);
     return () => clearInterval(interval);
-  }, []);
+  }, [fetchSites]);
 
-  const handleCreateOrUpdate = async (siteData) => {
-    if (editingSite) {
-      await api.updateSite(editingSite.id, siteData);
-    } else {
-      const result = await api.createSite(siteData);
-      // Prompt user to verify ownership immediately
-      if (result.site && !result.site.verified) {
-        setVerifyingSite(result.site);
-      }
+  // ----------------------------------------------------
+  // Actions
+  // ----------------------------------------------------
+  const handleToggle = async (id) => {
+    try {
+      const data = await toggleSite(id);
+      setSites(prev => prev.map(s => s.id === id ? data.site : s));
+    } catch (err) {
+      alert(err.response?.data?.error || 'Failed to update monitor state');
     }
-    await fetchSites();
   };
 
-  const handleToggle = async (siteId) => {
-    await api.toggleSite(siteId);
-    await fetchSites();
+  const handleDelete = async (id) => {
+    try {
+      await deleteSite(id);
+      setSites(prev => prev.filter(s => s.id !== id));
+    } catch (err) {
+      alert(err.response?.data?.error || 'Failed to delete site');
+    }
   };
 
-  const handleDelete = async (siteId) => {
-    await api.deleteSite(siteId);
-    await fetchSites();
-  };
-
-  const handlePingNow = async (siteId) => {
-    await api.pingNow(siteId);
-    await fetchSites();
-  };
-
-  const handleVerify = async (siteId) => {
-    await api.verifySite(siteId);
-    await fetchSites();
-  };
-
-  const handleOpenEdit = (site) => {
-    setEditingSite(site);
-    setIsFormOpen(true);
+  const handlePingNow = async (id) => {
+    try {
+      const data = await pingSiteNow(id);
+      setSites(prev => prev.map(s => s.id === id ? { ...s, last_ping: data.ping, last_status: data.ping.status, last_ping_at: data.ping.created_at } : s));
+    } catch (err) {
+      alert(err.response?.data?.error || 'Ping-now failed');
+    }
   };
 
   const handleOpenAdd = () => {
@@ -84,13 +75,38 @@ export default function DashboardPage() {
     setIsFormOpen(true);
   };
 
+  const handleOpenEdit = (site) => {
+    setEditingSite(site);
+    setIsFormOpen(true);
+  };
+
+  const handleCreateOrUpdate = (savedSite) => {
+    setSites(prev => {
+      const exists = prev.some(s => s.id === savedSite.id);
+      if (exists) {
+        return prev.map(s => s.id === savedSite.id ? savedSite : s);
+      }
+      return [savedSite, ...prev];
+    });
+  };
+
+  const handleVerify = (verifiedSite) => {
+    setSites(prev => prev.map(s => s.id === verifiedSite.id ? verifiedSite : s));
+  };
+
   // ----------------------------------------------------
   // KPI Strip Metrics Calculations
   // ----------------------------------------------------
   const totalSites = sites.length;
   const verifiedCount = sites.filter(s => s.verified).length;
+  const unverifiedCount = sites.filter(s => !s.verified).length;
+  const downSites = sites.filter(s => s.verified && s.active && s.last_status && (s.last_status < 200 || s.last_status >= 400));
+  const downCount = downSites.length;
   const upCount = sites.filter(s => s.verified && s.active && s.last_status >= 200 && s.last_status < 400).length;
-  const issuesCount = sites.filter(s => !s.verified || !s.active || (s.last_status && (s.last_status < 200 || s.last_status >= 400))).length;
+
+  // Total pings check across all sites
+  const totalPings = sites.reduce((sum, s) => sum + (s.recent_pings ? s.recent_pings.length : 0), 0);
+  const hasPingData = totalPings > 0;
 
   // Average response time across all recorded recent pings
   const allLatencies = sites.flatMap(s => (s.recent_pings || []).map(p => p.response_ms)).filter(n => typeof n === 'number' && n > 0);
@@ -98,20 +114,24 @@ export default function DashboardPage() {
 
   // 24h Global Uptime calculation across verified active monitors
   const activeMonitors = sites.filter(s => s.verified && s.active);
-  const avgUptime = activeMonitors.length > 0
+  const avgUptime = (hasPingData && activeMonitors.length > 0)
     ? (activeMonitors.reduce((acc, s) => acc + (s.uptime_24h !== undefined ? Number(s.uptime_24h) : 100), 0) / activeMonitors.length).toFixed(1)
-    : (sites.length > 0 ? '100.0' : null);
+    : null;
 
   return (
-    <div className="min-h-[calc(100vh-64px)] bg-slate-50 dark:bg-slate-950 p-4 sm:p-6 lg:p-8 transition-colors duration-150">
+    <div className="min-h-[calc(100vh-72px)] p-4 sm:p-6 lg:p-8 transition-colors duration-150">
+      <Helmet>
+        <title>Dashboard - Sleepnot</title>
+      </Helmet>
+
       <div className="max-w-7xl mx-auto space-y-6">
         
         {/* Top Header & Actions */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-200 dark:border-slate-800">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-[#DCEBE2] dark:border-slate-800">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight flex items-center gap-3">
+            <h1 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-normal flex items-center gap-3">
               Monitored Sites
-              <span className="text-xs font-mono font-medium px-2.5 py-0.5 rounded-full bg-slate-200 dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-slate-300 dark:border-slate-700/60">
+              <span className="text-xs font-mono font-medium px-2.5 py-0.5 rounded-full bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-[#DCEBE2] dark:border-slate-700/60 shadow-sm">
                 {totalSites} / 5 slots
               </span>
             </h1>
@@ -126,7 +146,7 @@ export default function DashboardPage() {
               onClick={() => fetchSites(true)}
               disabled={refreshing}
               aria-label="Refresh status"
-              className="p-2.5 bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl shadow-sm dark:shadow-none transition flex items-center gap-1.5 text-xs font-medium cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="p-2.5 bg-white dark:bg-slate-900 hover:bg-[#EAF5EE] dark:hover:bg-slate-800 border border-[#DCEBE2] dark:border-slate-800 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-xl shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none transition flex items-center gap-1.5 text-xs font-medium cursor-pointer active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed"
               title="Refresh status"
             >
               <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin text-emerald-600 dark:text-emerald-400' : ''}`} />
@@ -136,11 +156,10 @@ export default function DashboardPage() {
             <button
               onClick={handleOpenAdd}
               disabled={totalSites >= 5}
-              aria-label="Add new site"
-              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl shadow-lg shadow-emerald-600/25 transition flex items-center gap-2 text-sm font-semibold cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed"
+              aria-label="Add site"
+              className="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white rounded-xl shadow-sm shadow-emerald-600/25 transition flex items-center gap-2 text-sm font-medium cursor-pointer active:scale-[0.98] disabled:cursor-not-allowed"
             >
-              <Plus className="w-4 h-4" />
-              <span>+ Add Site</span>
+              <span>Add site</span>
             </button>
           </div>
         </div>
@@ -158,21 +177,20 @@ export default function DashboardPage() {
           </div>
         )}
 
-        {/* 4-Column Summary KPI Strip */}
+        {/* 4-Column Summary KPI Strip (Sentence case labels, 13px muted, no corner decorative icons) */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          {/* KPI 1: Active Monitors */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-sm dark:shadow-none flex flex-col justify-between">
+          {/* KPI 1: Active monitors */}
+          <div className="bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 p-5 rounded-2xl shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-wider font-semibold">Active Monitors</span>
-                <Activity className="w-4 h-4 text-slate-400" />
+                <span className="text-[13px] text-slate-500 dark:text-slate-400 font-medium">Active monitors</span>
               </div>
               <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white mt-1.5">
                 {totalSites} <span className="text-sm font-normal text-slate-400 dark:text-slate-500">/ 5 slots</span>
               </div>
             </div>
             <div className="mt-4">
-              <div className="w-full bg-slate-100 dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
+              <div className="w-full bg-[#EAF5EE] dark:bg-slate-800 rounded-full h-1.5 overflow-hidden">
                 <div
                   className="bg-emerald-500 h-full rounded-full transition-all duration-300"
                   style={{ width: `${Math.min(100, (totalSites / 5) * 100)}%` }}
@@ -184,35 +202,41 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* KPI 2: System Status */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-sm dark:shadow-none flex flex-col justify-between">
+          {/* KPI 2: System status (Neutral unverified count, real ping failures only as down) */}
+          <div className="bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 p-5 rounded-2xl shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-wider font-semibold">System Status</span>
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="text-[13px] text-slate-500 dark:text-slate-400 font-medium">System status</span>
               </div>
-              <div className="text-2xl font-bold text-slate-900 dark:text-white mt-1.5 truncate">
+              <div className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white mt-1.5 truncate">
                 {totalSites === 0 ? (
                   <span className="text-slate-400 dark:text-slate-500 font-normal text-lg">No monitors</span>
-                ) : issuesCount === 0 ? (
-                  <span className="text-emerald-600 dark:text-emerald-400 text-xl sm:text-2xl">All Operational</span>
+                ) : downCount > 0 ? (
+                  <span className="text-rose-600 dark:text-rose-400 text-lg sm:text-xl font-semibold">
+                    {upCount} operational · {downCount} down
+                  </span>
+                ) : unverifiedCount > 0 && verifiedCount === 0 ? (
+                  <span className="text-slate-700 dark:text-slate-300 text-base sm:text-lg font-medium">
+                    {unverifiedCount === 1 ? '1 awaiting verification' : `${unverifiedCount} awaiting verification`}
+                  </span>
                 ) : (
-                  <span className="text-amber-500 text-xl sm:text-2xl">{upCount} Up · {issuesCount} Issue{issuesCount === 1 ? '' : 's'}</span>
+                  <span className="text-emerald-600 dark:text-emerald-400 text-lg sm:text-xl font-semibold">
+                    All operational
+                  </span>
                 )}
               </div>
             </div>
             <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-4 flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              <span>Cron Keep-Alive Engine Active</span>
+              <span className={`w-1.5 h-1.5 rounded-full ${downCount > 0 ? 'bg-rose-500' : 'bg-emerald-500'}`} />
+              <span>{downCount > 0 ? `${downCount} monitor outage detected` : 'Cron Keep-Alive Engine Active'}</span>
             </div>
           </div>
 
-          {/* KPI 3: Avg Response Time */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-sm dark:shadow-none flex flex-col justify-between">
+          {/* KPI 3: Avg latency */}
+          <div className="bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 p-5 rounded-2xl shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-wider font-semibold">Avg Latency</span>
-                <Zap className="w-4 h-4 text-slate-400" />
+                <span className="text-[13px] text-slate-500 dark:text-slate-400 font-medium">Avg latency</span>
               </div>
               <div className="text-2xl font-bold font-mono text-slate-900 dark:text-white mt-1.5">
                 {avgResponseTime !== null ? `${avgResponseTime} ms` : '--'}
@@ -223,19 +247,18 @@ export default function DashboardPage() {
             </div>
           </div>
 
-          {/* KPI 4: 24h Global Uptime */}
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 p-5 rounded-2xl shadow-sm dark:shadow-none flex flex-col justify-between">
+          {/* KPI 4: Uptime (24h) */}
+          <div className="bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 p-5 rounded-2xl shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none flex flex-col justify-between">
             <div>
               <div className="flex items-center justify-between">
-                <span className="text-[11px] text-slate-500 dark:text-slate-400 uppercase tracking-wider font-semibold">24h Global Uptime</span>
-                <Shield className="w-4 h-4 text-slate-400" />
+                <span className="text-[13px] text-slate-500 dark:text-slate-400 font-medium">Uptime (24h)</span>
               </div>
               <div className="text-2xl font-bold font-mono text-emerald-600 dark:text-emerald-400 mt-1.5">
-                {avgUptime !== null ? `${avgUptime}%` : '--'}
+                {avgUptime !== null ? `${avgUptime}%` : 'No data yet'}
               </div>
             </div>
             <div className="text-[11px] text-slate-500 dark:text-slate-400 mt-4">
-              {verifiedCount > 0 ? `${verifiedCount} verified site${verifiedCount === 1 ? '' : 's'} tracked` : 'Verify site to start calculating'}
+              {hasPingData && verifiedCount > 0 ? `${verifiedCount} verified site${verifiedCount === 1 ? '' : 's'} tracked` : 'Awaiting first ping telemetry'}
             </div>
           </div>
         </div>
@@ -250,7 +273,7 @@ export default function DashboardPage() {
 
         {/* Full-Width Two-Column Onboarding Card for Empty State */}
         {!loading && sites.length === 0 && (
-          <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-10 lg:p-12 shadow-sm dark:shadow-none">
+          <div className="bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 rounded-3xl p-6 sm:p-10 lg:p-12 shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none">
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
               {/* Left Column: Headline & CTA */}
               <div className="lg:col-span-7 space-y-4">
@@ -258,7 +281,7 @@ export default function DashboardPage() {
                   <Zap className="w-3.5 h-3.5" /> Keep-Alive Monitoring Engine Ready
                 </div>
                 
-                <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight leading-snug">
+                <h2 className="text-2xl sm:text-3xl font-semibold text-slate-900 dark:text-white tracking-normal leading-snug">
                   Keep your free-tier deployments alive 24/7 without cold starts
                 </h2>
                 
@@ -270,10 +293,9 @@ export default function DashboardPage() {
                   <button
                     onClick={handleOpenAdd}
                     aria-label="Add your first site"
-                    className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white rounded-xl text-sm font-semibold shadow-lg shadow-emerald-600/25 transition cursor-pointer"
+                    className="inline-flex items-center gap-2 px-6 py-3 bg-emerald-600 hover:bg-emerald-500 active:scale-[0.98] text-white rounded-xl text-sm font-medium shadow-sm shadow-emerald-600/25 transition cursor-pointer"
                   >
-                    <Plus className="w-4 h-4" />
-                    <span>+ Add Your First Site</span>
+                    <span>Add your first site</span>
                   </button>
                   <span className="text-xs text-slate-500 dark:text-slate-400">
                     Takes under 2 minutes · 5 free slots included · <a href="/faq" target="_blank" rel="noreferrer" className="text-emerald-600 dark:text-emerald-400 underline font-medium">Need help?</a>
@@ -282,7 +304,7 @@ export default function DashboardPage() {
               </div>
 
               {/* Right Column: 3-Step Quickstart Preview */}
-              <div className="lg:col-span-5 bg-slate-50 dark:bg-slate-950/70 p-6 rounded-2xl border border-slate-200 dark:border-slate-800/80 space-y-4">
+              <div className="lg:col-span-5 bg-[#F3F9F5] dark:bg-slate-950/70 p-6 rounded-2xl border border-[#DCEBE2] dark:border-slate-800/80 space-y-4">
                 <div className="text-xs font-bold uppercase tracking-wider text-slate-700 dark:text-slate-300">
                   3-Minute Quickstart
                 </div>

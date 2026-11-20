@@ -79,12 +79,12 @@ export default function VerificationModal({ site, isOpen, onClose, onVerified })
       aria-modal="true"
       aria-labelledby="verify-modal-title"
     >
-      <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
+      <div className="bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 rounded-2xl max-w-xl w-full p-6 shadow-2xl relative max-h-[90vh] overflow-y-auto">
         <button
           onClick={onClose}
           type="button"
           aria-label="Close modal"
-          className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+          className="absolute top-4 right-4 text-slate-400 hover:text-slate-700 dark:hover:text-white p-1 rounded-lg hover:bg-[#EAF5EE] dark:hover:bg-slate-800 transition cursor-pointer"
         >
           <X className="w-5 h-5" />
         </button>
@@ -114,7 +114,7 @@ export default function VerificationModal({ site, isOpen, onClose, onVerified })
           </p>
 
           {/* Target URL */}
-          <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between font-mono text-xs text-emerald-700 dark:text-emerald-400 font-semibold break-all">
+          <div className="p-3 bg-[#F3F9F5] dark:bg-slate-950 rounded-xl border border-[#DCEBE2] dark:border-slate-800 flex items-center justify-between font-mono text-xs text-emerald-700 dark:text-emerald-400 font-semibold break-all">
             <span>{verifyUrl}</span>
             <a
               href={verifyUrl}
@@ -130,14 +130,14 @@ export default function VerificationModal({ site, isOpen, onClose, onVerified })
           <p>This route must return the exact token below:</p>
 
           {/* Token box with copy button */}
-          <div className="p-3 bg-slate-50 dark:bg-slate-950 rounded-xl border border-slate-200 dark:border-slate-800 flex items-center justify-between gap-3">
+          <div className="p-3 bg-[#F3F9F5] dark:bg-slate-950 rounded-xl border border-[#DCEBE2] dark:border-slate-800 flex items-center justify-between gap-3">
             <code className="text-xs font-mono text-emerald-700 dark:text-emerald-400 break-all font-semibold select-all">
               {site.verify_token}
             </code>
             <button
               onClick={() => copyToClipboard(site.verify_token)}
               type="button"
-              className="px-3 py-1.5 bg-slate-200 hover:bg-slate-300 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 text-xs font-medium rounded-lg flex items-center gap-1.5 transition shrink-0 cursor-pointer active:scale-95"
+              className="px-3 py-1.5 bg-white dark:bg-slate-800 border border-[#CFE3D6] dark:border-slate-700 text-slate-800 dark:text-slate-200 text-xs font-medium rounded-lg flex items-center gap-1.5 hover:bg-[#EAF5EE] dark:hover:bg-slate-700 transition shrink-0 cursor-pointer active:scale-95"
             >
               {copySuccess ? <Check className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copySuccess ? 'Copied' : 'Copy'}</span>
@@ -168,7 +168,7 @@ export default function VerificationModal({ site, isOpen, onClose, onVerified })
                 )}
               </button>
             </div>
-            <div className="flex gap-2 mb-2 border-b border-slate-200 dark:border-slate-800 pb-2">
+            <div className="flex gap-2 mb-2 border-b border-[#DCEBE2] dark:border-slate-800 pb-2">
               <button
                 type="button"
                 onClick={() => setActiveTab('express')}
@@ -210,11 +210,11 @@ export default function VerificationModal({ site, isOpen, onClose, onVerified })
           </div>
         </div>
 
-        <div className="mt-6 flex items-center justify-end gap-3 pt-4 border-t border-slate-200 dark:border-slate-800">
+        <div className="mt-6 flex items-center justify-end gap-3 pt-4 border-t border-[#DCEBE2] dark:border-slate-800">
           <button
             type="button"
             onClick={onClose}
-            className="px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition cursor-pointer"
+            className="px-4 py-2 text-sm text-slate-600 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white rounded-lg border border-[#CFE3D6] dark:border-slate-800 bg-white dark:bg-slate-900 hover:bg-[#EAF5EE] dark:hover:bg-slate-800 transition cursor-pointer"
           >
             Close
           </button>
@@ -222,7 +222,7 @@ export default function VerificationModal({ site, isOpen, onClose, onVerified })
             type="button"
             onClick={handleVerify}
             disabled={verifying}
-            className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 rounded-lg shadow-md shadow-emerald-600/25 flex items-center gap-2 transition cursor-pointer active:scale-98"
+            className="px-4 py-2 text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 rounded-lg shadow-sm shadow-emerald-600/25 flex items-center gap-2 transition cursor-pointer active:scale-98"
           >
             {verifying ? (
               <>

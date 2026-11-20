@@ -2,25 +2,20 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Zap, ShieldCheck, Clock, Bell, ArrowRight, Server, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import SleepnotLogo from '../components/SleepnotLogo';
 import MetaTags from '../components/MetaTags';
 
 export default function LandingPage() {
   const { user } = useAuth();
 
   return (
-    <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col selection:bg-emerald-500 selection:text-white transition-colors duration-150">
+    <div className="min-h-screen text-slate-900 dark:text-slate-100 flex flex-col selection:bg-emerald-500 selection:text-white transition-colors duration-150">
       <MetaTags />
       
       {/* Hero Section (Wide Full-Bleed 7XL Container) */}
-      <section className="relative overflow-hidden pt-20 pb-20 md:pt-32 md:pb-32 border-b border-slate-200 dark:border-slate-800">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(16,185,129,0.12),rgba(255,255,255,0))] dark:bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(16,185,129,0.18),rgba(255,255,255,0))]" />
+      <section className="relative overflow-hidden pt-16 pb-20 md:pt-28 md:pb-28 border-b border-[#DCEBE2] dark:border-slate-800">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(16,185,129,0.08),rgba(255,255,255,0))] dark:bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(16,185,129,0.18),rgba(255,255,255,0))]" />
         
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative text-center">
-          <div className="flex justify-center mb-6">
-            <SleepnotLogo height={56} className="hover:scale-105 transition-transform" />
-          </div>
-
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 text-xs font-semibold mb-6 shadow-sm">
             <Zap className="w-3.5 h-3.5" /> Built for developers, students & indie hackers
           </div>
@@ -39,7 +34,7 @@ export default function LandingPage() {
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
             <Link
               to={user ? '/dashboard' : '/signup'}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow-xl shadow-emerald-600/25 transition group"
+              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold shadow-sm shadow-emerald-600/25 transition group cursor-pointer"
             >
               <span>{user ? 'Go to Dashboard' : 'Start Pinging for Free'}</span>
               <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
@@ -47,7 +42,7 @@ export default function LandingPage() {
             {!user && (
               <Link
                 to="/login"
-                className="w-full sm:w-auto inline-flex items-center justify-center px-7 py-3.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-slate-100 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium border border-slate-200 dark:border-slate-800 shadow-sm transition"
+                className="w-full sm:w-auto inline-flex items-center justify-center px-7 py-3.5 rounded-xl bg-white dark:bg-slate-900 hover:bg-[#EAF5EE] dark:hover:bg-slate-800 text-slate-700 dark:text-slate-300 font-medium border border-[#CFE3D6] dark:border-slate-800 shadow-[0_1px_2px_rgba(15,60,35,0.05)] transition cursor-pointer"
               >
                 Log In
               </Link>
@@ -55,7 +50,7 @@ export default function LandingPage() {
           </div>
 
           {/* Supported Platforms ticker */}
-          <div className="mt-16 pt-8 border-t border-slate-200 dark:border-slate-800/80 text-xs text-slate-500 flex flex-wrap items-center justify-center gap-6 sm:gap-8">
+          <div className="mt-16 pt-8 border-t border-[#DCEBE2] dark:border-slate-800/80 text-xs text-slate-500 flex flex-wrap items-center justify-center gap-6 sm:gap-8">
             <span className="font-semibold uppercase tracking-wider text-[11px] text-slate-400 dark:text-slate-500">WORKS SEAMLESSLY WITH:</span>
             <span className="text-slate-700 dark:text-slate-300 font-semibold text-sm">Render</span>
             <span className="text-slate-700 dark:text-slate-300 font-semibold text-sm">Koyeb</span>
@@ -69,7 +64,7 @@ export default function LandingPage() {
       {/* 3-Step "How It Works" Section (Wide 7XL Grid) */}
       <section className="py-20 md:py-28 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="text-center mb-16">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 mb-3 border border-slate-200 dark:border-slate-700">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 mb-3 border border-[#DCEBE2] dark:border-slate-700 shadow-sm">
             Simple 3-Minute Setup
           </div>
           <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-4">
@@ -82,7 +77,7 @@ export default function LandingPage() {
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
           {/* Step 1 */}
-          <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 relative group hover:border-slate-300 dark:hover:border-slate-700 shadow-sm dark:shadow-none transition flex flex-col justify-between">
+          <div className="bg-white dark:bg-slate-900/60 border border-[#DCEBE2] dark:border-slate-800 rounded-2xl p-8 relative group hover:border-emerald-300 dark:hover:border-slate-700 shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none transition flex flex-col justify-between">
             <div>
               <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-600/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-bold flex items-center justify-center mb-6 text-lg">
                 1
@@ -92,29 +87,29 @@ export default function LandingPage() {
                 Enter your live service URL. Choose a ping interval of 5, 10, or 14 minutes, and optionally specify your active daily hours (e.g., 9 AM to 10 PM).
               </p>
             </div>
-            <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800/60 text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+            <div className="mt-6 pt-4 border-t border-[#DCEBE2] dark:border-slate-800/60 text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4" /> 5 free slots included
             </div>
           </div>
 
           {/* Step 2 */}
-          <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 relative group hover:border-slate-300 dark:hover:border-slate-700 shadow-sm dark:shadow-none transition flex flex-col justify-between">
+          <div className="bg-white dark:bg-slate-900/60 border border-[#DCEBE2] dark:border-slate-800 rounded-2xl p-8 relative group hover:border-emerald-300 dark:hover:border-slate-700 shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none transition flex flex-col justify-between">
             <div>
               <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-600/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-bold flex items-center justify-center mb-6 text-lg">
                 2
               </div>
               <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3">Verify Ownership</h3>
               <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
-                Add a lightweight <code className="px-1.5 py-0.5 rounded bg-slate-100 dark:bg-slate-800 font-mono text-xs">/sleepnot-verify</code> endpoint returning your secret token. This guarantees only genuine project owners can trigger pings.
+                Add a lightweight <code className="px-1.5 py-0.5 rounded bg-[#F3F9F5] dark:bg-slate-800 font-mono text-xs border border-[#DCEBE2] dark:border-slate-700">/sleepnot-verify</code> endpoint returning your secret token. This guarantees only genuine project owners can trigger pings.
               </p>
             </div>
-            <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800/60 text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+            <div className="mt-6 pt-4 border-t border-[#DCEBE2] dark:border-slate-800/60 text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4" /> Express, Next.js, FastAPI snippets
             </div>
           </div>
 
           {/* Step 3 */}
-          <div className="bg-white dark:bg-slate-900/60 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 relative group hover:border-slate-300 dark:hover:border-slate-700 shadow-sm dark:shadow-none transition flex flex-col justify-between">
+          <div className="bg-white dark:bg-slate-900/60 border border-[#DCEBE2] dark:border-slate-800 rounded-2xl p-8 relative group hover:border-emerald-300 dark:hover:border-slate-700 shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none transition flex flex-col justify-between">
             <div>
               <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-600/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-bold flex items-center justify-center mb-6 text-lg">
                 3
@@ -124,7 +119,7 @@ export default function LandingPage() {
                 Our automated engine pings your site right before sleep timeouts. If your backend crashes (3 fails), you receive an immediate email alert!
               </p>
             </div>
-            <div className="mt-6 pt-4 border-t border-slate-100 dark:border-slate-800/60 text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
+            <div className="mt-6 pt-4 border-t border-[#DCEBE2] dark:border-slate-800/60 text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
               <CheckCircle2 className="w-4 h-4" /> Deduplicated downtime alerts
             </div>
           </div>
@@ -132,7 +127,7 @@ export default function LandingPage() {
       </section>
 
       {/* Feature Highlights Grid (Wide 7XL Container) */}
-      <section className="py-20 bg-slate-100/70 dark:bg-slate-900/40 border-t border-slate-200 dark:border-slate-800">
+      <section className="py-20 bg-white/50 dark:bg-slate-900/40 border-t border-[#DCEBE2] dark:border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-14">
             <h2 className="text-2xl sm:text-3xl font-extrabold text-slate-900 dark:text-white tracking-tight mb-2">
@@ -144,28 +139,28 @@ export default function LandingPage() {
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-none">
+            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none">
               <ShieldCheck className="w-6 h-6 text-emerald-600 dark:text-emerald-400 mb-4" />
               <h4 className="font-bold text-slate-900 dark:text-white text-base mb-1.5">SSRF & Abuse Shield</h4>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 Full socket-layer protection blocking internal IPs, cloud metadata, loopback exploits, and DNS rebinding.
               </p>
             </div>
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-none">
+            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none">
               <Clock className="w-6 h-6 text-emerald-600 dark:text-emerald-400 mb-4" />
               <h4 className="font-bold text-slate-900 dark:text-white text-base mb-1.5">Custom Active Hours</h4>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 Schedule pings during demo hours (e.g. 9 AM to 10 PM) so providers can rest at night.
               </p>
             </div>
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-none">
+            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none">
               <Bell className="w-6 h-6 text-amber-500 mb-4" />
               <h4 className="font-bold text-slate-900 dark:text-white text-base mb-1.5">Email Alerting</h4>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
                 Instant email notification on 3 consecutive failures, with automatic recovery notices once restored.
               </p>
             </div>
-            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 shadow-sm dark:shadow-none">
+            <div className="p-6 rounded-2xl bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none">
               <Server className="w-6 h-6 text-emerald-600 dark:text-emerald-400 mb-4" />
               <h4 className="font-bold text-slate-900 dark:text-white text-base mb-1.5">Latency Telemetry</h4>
               <p className="text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
@@ -178,9 +173,9 @@ export default function LandingPage() {
 
       {/* Honest "Is This Allowed?" Section */}
       <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-8 shadow-sm dark:shadow-none">
+        <div className="bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 rounded-3xl p-8 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-8 shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-[#F3F9F5] dark:bg-slate-800 text-slate-700 dark:text-slate-300 border border-[#DCEBE2] dark:border-slate-700">
               Honest Notice
             </div>
             <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
@@ -192,7 +187,7 @@ export default function LandingPage() {
           </div>
           <Link
             to="/faq"
-            className="inline-flex items-center gap-2 px-6 py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-xs sm:text-sm font-semibold transition shrink-0 cursor-pointer"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-white hover:bg-[#EAF5EE] dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 border border-[#CFE3D6] dark:border-slate-700 rounded-xl text-xs sm:text-sm font-semibold transition shrink-0 cursor-pointer"
           >
             <span>Read Hosting Policy FAQ</span>
             <ArrowRight className="w-4 h-4" />
