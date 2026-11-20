@@ -124,9 +124,9 @@ export default function Footer() {
           </div>
 
           {/* Bottom Bar: Copyright & Affiliation Disclaimer */}
-          <div className="mt-12 pt-8 border-t border-[#DCEBE2] dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 flex flex-col md:flex-row items-center justify-between gap-4">
-            <p>© {currentYear} Sleepnot. All rights reserved.</p>
-            <p className="text-center md:text-right max-w-xl text-[11px] text-slate-500 dark:text-slate-500">
+          <div className="mt-12 pt-8 border-t border-[#DCEBE2] dark:border-slate-800 text-xs text-slate-500 dark:text-slate-400 flex flex-col md:flex-row items-center justify-between gap-4 w-full min-w-0">
+            <p className="shrink-0">© {currentYear} Sleepnot. All rights reserved.</p>
+            <p className="text-center md:text-right max-w-full md:max-w-xl text-[11px] text-slate-500 dark:text-slate-500 break-words min-w-0">
               {siteConfig.AFFILIATION_DISCLAIMER}
             </p>
           </div>

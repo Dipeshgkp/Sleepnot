@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { Zap, ShieldCheck, Clock, Bell, ArrowRight, Server, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import MetaTags from '../components/MetaTags';
+import HowItWorksExample from '../components/HowItWorksExample';
 
 export default function LandingPage() {
   const { user } = useAuth();
@@ -84,7 +85,7 @@ export default function LandingPage() {
               </div>
               <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3">Add Your App URL</h3>
               <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
-                Enter your live service URL. Choose a ping interval of 5, 10, or 14 minutes, and optionally specify your active daily hours (e.g., 9 AM to 10 PM).
+                Paste your app's live URL and select how often you want it pinged.
               </p>
             </div>
             <div className="mt-6 pt-4 border-t border-[#DCEBE2] dark:border-slate-800/60 text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
@@ -100,7 +101,7 @@ export default function LandingPage() {
               </div>
               <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3">Verify Ownership</h3>
               <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
-                Add a lightweight <code className="px-1.5 py-0.5 rounded bg-[#F3F9F5] dark:bg-slate-800 font-mono text-xs border border-[#DCEBE2] dark:border-slate-700">/sleepnot-verify</code> endpoint returning your secret token. This guarantees only genuine project owners can trigger pings.
+                Add one small route returning your token to prove you own the site.
               </p>
             </div>
             <div className="mt-6 pt-4 border-t border-[#DCEBE2] dark:border-slate-800/60 text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
@@ -116,7 +117,7 @@ export default function LandingPage() {
               </div>
               <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3">Stay Warm & Informed</h3>
               <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
-                Our automated engine pings your site right before sleep timeouts. If your backend crashes (3 fails), you receive an immediate email alert!
+                We ping it on schedule and send an email alert if your site goes down.
               </p>
             </div>
             <div className="mt-6 pt-4 border-t border-[#DCEBE2] dark:border-slate-800/60 text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
@@ -124,6 +125,9 @@ export default function LandingPage() {
             </div>
           </div>
         </div>
+
+        {/* Concrete Real-World End-to-End Example Walkthrough */}
+        <HowItWorksExample />
       </section>
 
       {/* Feature Highlights Grid (Wide 7XL Container) */}

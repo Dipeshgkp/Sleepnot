@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import Container from '../components/Container';
 import MetaTags from '../components/MetaTags';
+import HowItWorksExample from '../components/HowItWorksExample';
 import { Zap, ShieldCheck, Clock, CheckCircle2, Copy, Check, ArrowRight, Code2 } from 'lucide-react';
 
 const SNIPPETS = {
@@ -77,29 +78,29 @@ export default function HowItWorksPage() {
           </div>
 
           {/* 3 Step Walkthrough */}
-          <div className="space-y-8">
+          <div className="space-y-6">
             {/* Step 1 */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row gap-6 items-start">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-lg shrink-0">
+            <div className="bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row gap-6 items-start shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none">
+              <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-600/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold text-lg shrink-0">
                 1
               </div>
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <h2 className="text-xl font-bold text-slate-900 dark:text-white">
                   Add Your Deployed Service URL
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Sign up for free and enter the public URL of your deployed application (e.g., <code className="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded">https://my-app.onrender.com</code>). Choose a ping interval of 5, 10, or 14 minutes.
+                  Paste your app's live URL and choose how often you want it pinged.
                 </p>
-                <div className="pt-2 flex items-center gap-2 text-xs text-slate-500">
-                  <Clock className="w-4 h-4 text-emerald-500" />
-                  <span>Tip: Select <strong>10 or 14 minutes</strong> to keep instances awake while conserving free monthly hours.</span>
+                <div className="pt-1 flex items-center gap-2 text-xs text-slate-500">
+                  <Clock className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <span>Choose 5, 10, or 14 minutes with optional active daily hours.</span>
                 </div>
               </div>
             </div>
 
             {/* Step 2 */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row gap-6 items-start">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-lg shrink-0">
+            <div className="bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row gap-6 items-start shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none">
+              <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-600/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold text-lg shrink-0">
                 2
               </div>
               <div className="space-y-4 flex-1">
@@ -108,12 +109,12 @@ export default function HowItWorksPage() {
                     Verify Ownership via /sleepnot-verify
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed mt-1">
-                    To prevent abuse, Sleepnot generates a cryptographic token (<code className="font-mono text-xs bg-slate-100 dark:bg-slate-800 px-1 py-0.5 rounded">sleepnot_...</code>). Add a lightweight GET endpoint to your backend returning this token:
+                    Add one small route returning your secret token to prove you own the site.
                   </p>
                 </div>
 
                 {/* Framework snippet tabs */}
-                <div className="border border-slate-200 dark:border-slate-800 rounded-2xl overflow-hidden bg-slate-950 text-slate-100">
+                <div className="border border-[#DCEBE2] dark:border-slate-800 rounded-xl overflow-hidden bg-slate-950 text-slate-100">
                   <div className="flex flex-wrap items-center justify-between border-b border-slate-800 px-3 py-2 bg-slate-900/60 text-xs">
                     <div className="flex gap-1 overflow-x-auto">
                       {[
@@ -154,27 +155,30 @@ export default function HowItWorksPage() {
             </div>
 
             {/* Step 3 */}
-            <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row gap-6 items-start">
-              <div className="w-12 h-12 rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-lg shrink-0">
+            <div className="bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 rounded-2xl p-6 sm:p-8 flex flex-col md:flex-row gap-6 items-start shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none">
+              <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-600/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 flex items-center justify-center font-bold text-lg shrink-0">
                 3
               </div>
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <h2 className="text-xl font-bold text-slate-900 dark:text-white">
                   Zero Cold Starts & Downtime Alerts
                 </h2>
                 <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-                  Once verified, Sleepnot schedules automated keep-alive pings right before your host's sleep threshold. Your portfolio links load instantly for recruiters. If your server crashes, you receive an immediate deduplicated email alert.
+                  We ping your app on schedule and notify you by email if it goes down.
                 </p>
-                <div className="pt-2 flex items-center gap-2 text-xs text-slate-500">
-                  <ShieldCheck className="w-4 h-4 text-emerald-500" />
-                  <span>7-day telemetry history, response charts, and 24h uptime tracking included.</span>
+                <div className="pt-1 flex items-center gap-2 text-xs text-slate-500">
+                  <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  <span>Includes 7-day latency charts and 24h uptime tracking.</span>
                 </div>
               </div>
             </div>
           </div>
 
+          {/* Concrete Real-World End-to-End Walkthrough */}
+          <HowItWorksExample />
+
           {/* CTA Box */}
-          <div className="text-center py-10 bg-slate-100/70 dark:bg-slate-900/40 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 space-y-4">
+          <div className="text-center py-10 bg-white dark:bg-slate-900/40 border border-[#DCEBE2] dark:border-slate-800 rounded-3xl p-8 space-y-4 shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none">
             <h2 className="text-2xl font-bold text-slate-900 dark:text-white">
               Ready to eliminate cold starts?
             </h2>
