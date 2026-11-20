@@ -87,14 +87,6 @@ export default function Navbar() {
                 <LayoutDashboard className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 Dashboard
               </Link>
-              <Link
-                to="/settings"
-                className="hidden sm:flex items-center gap-1.5 text-[15px] font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-3 py-2 rounded-lg hover:bg-[#EAF5EE] dark:hover:bg-slate-800/80 transition"
-                title="Account Settings"
-              >
-                <Settings className="w-4 h-4 text-slate-500 hover:text-emerald-500" />
-                Settings
-              </Link>
 
               {/* Avatar circle (36px) with dropdown */}
               <div className="relative pl-1 sm:pl-2" ref={dropdownRef}>
