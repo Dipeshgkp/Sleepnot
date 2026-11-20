@@ -141,6 +141,7 @@ router.post('/login', authLimiter, validateBody(loginSchema), async (req, res, n
     const safeUser = {
       id: user._id.toString(),
       email: user.email,
+      alert_preferences: user.alertPreferences || { downRecoveryEmails: true },
       created_at: user.createdAt ? user.createdAt.toISOString() : new Date().toISOString(),
     };
 

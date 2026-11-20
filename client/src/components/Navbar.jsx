@@ -25,14 +25,19 @@ export default function Navbar() {
       }
     }
     if (dropdownOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
+      document.addEventListener('click', handleClickOutside);
       document.addEventListener('keydown', handleKeyDown);
     }
     return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('click', handleClickOutside);
       document.removeEventListener('keydown', handleKeyDown);
     };
   }, [dropdownOpen]);
+
+  const handleNavigate = (path) => {
+    setDropdownOpen(false);
+    navigate(path);
+  };
 
   const handleLogout = async () => {
     setDropdownOpen(false);
@@ -118,20 +123,26 @@ export default function Navbar() {
                     <div className="py-1">
                       <Link
                         to="/dashboard"
-                        onClick={() => setDropdownOpen(false)}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          handleNavigate('/dashboard');
+                        }}
                         className="flex sm:hidden items-center gap-2.5 px-3.5 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-[#EAF5EE] dark:hover:bg-slate-800 transition"
                         role="menuitem"
                       >
-                        <LayoutDashboard className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                        <LayoutDashboard className="w-4 h-4 text-emerald-600 dark:text-emerald-400 pointer-events-none" />
                         Dashboard
                       </Link>
                       <Link
                         to="/settings"
-                        onClick={() => setDropdownOpen(false)}
+                        onClick={(e) => {
+                          e.preventDefault();
+                          handleNavigate('/settings');
+                        }}
                         className="flex items-center gap-2.5 px-3.5 py-2 text-sm text-slate-700 dark:text-slate-300 hover:bg-[#EAF5EE] dark:hover:bg-slate-800 transition"
                         role="menuitem"
                       >
-                        <Settings className="w-4 h-4 text-slate-500" />
+                        <Settings className="w-4 h-4 text-slate-500 pointer-events-none" />
                         Settings
                       </Link>
                     </div>
@@ -143,7 +154,7 @@ export default function Navbar() {
                         className="w-full text-left flex items-center gap-2.5 px-3.5 py-2 text-sm text-rose-600 dark:text-rose-400 hover:bg-rose-50 dark:hover:bg-rose-950/30 transition cursor-pointer"
                         role="menuitem"
                       >
-                        <LogOut className="w-4 h-4" />
+                        <LogOut className="w-4 h-4 pointer-events-none" />
                         Log out
                       </button>
                     </div>

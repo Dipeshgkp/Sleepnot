@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import Container from '../components/Container';
 import MetaTags from '../components/MetaTags';
@@ -36,6 +36,13 @@ export default function SettingsPage() {
   const [alertLoading, setAlertLoading] = useState(false);
   const [alertSuccess, setAlertSuccess] = useState('');
   const [alertError, setAlertError] = useState('');
+
+  // Keep toggle state in sync when user loads or updates
+  useEffect(() => {
+    if (user?.alert_preferences?.downRecoveryEmails !== undefined) {
+      setEmailAlerts(user.alert_preferences.downRecoveryEmails);
+    }
+  }, [user]);
 
   // Export state
   const [exportLoading, setExportLoading] = useState(false);

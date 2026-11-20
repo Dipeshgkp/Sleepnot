@@ -33,6 +33,7 @@ async function authMiddleware(req, res, next) {
       id: user._id.toString(),
       _id: user._id,
       email: user.email,
+      alert_preferences: user.alertPreferences || { downRecoveryEmails: true },
       created_at: user.createdAt ? user.createdAt.toISOString() : new Date().toISOString(),
     };
     next();
