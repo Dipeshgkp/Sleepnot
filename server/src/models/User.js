@@ -33,6 +33,16 @@ const userSchema = new mongoose.Schema(
       type: Number,
       default: 0,
     },
+    termsAcceptedAt: {
+      type: Date,
+      default: Date.now,
+    },
+    alertPreferences: {
+      downRecoveryEmails: {
+        type: Boolean,
+        default: true,
+      },
+    },
   },
   {
     timestamps: false,
@@ -41,6 +51,8 @@ const userSchema = new mongoose.Schema(
       transform: (doc, ret) => {
         ret.id = ret._id.toString();
         ret.created_at = ret.createdAt;
+        ret.terms_accepted_at = ret.termsAcceptedAt ? ret.termsAcceptedAt.toISOString() : null;
+        ret.alert_preferences = ret.alertPreferences || { downRecoveryEmails: true };
         delete ret._id;
         delete ret.__v;
         delete ret.passwordHash;

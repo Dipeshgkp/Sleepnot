@@ -130,6 +130,17 @@ export default function LoginPage() {
             Create one free
           </Link>
         </p>
+
+        {/* Slim Legal Links Row */}
+        <div className="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800 text-center flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-500">
+          <Link to="/privacy" className="hover:text-emerald-600 dark:hover:text-emerald-400">Privacy Policy</Link>
+          <span>·</span>
+          <Link to="/terms" className="hover:text-emerald-600 dark:hover:text-emerald-400">Terms of Service</Link>
+          <span>·</span>
+          <Link to="/cookies" className="hover:text-emerald-600 dark:hover:text-emerald-400">Cookie Policy</Link>
+          <span>·</span>
+          <Link to="/contact" className="hover:text-emerald-600 dark:hover:text-emerald-400">Contact</Link>
+        </div>
       </div>
     </div>
   );

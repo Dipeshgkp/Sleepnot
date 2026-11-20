@@ -127,8 +127,8 @@ Create a `.env` file in `/server/.env` based on `.env.example`:
 
 ```bash
 # Clone repository
-git clone https://github.com/Dipeshgkp/Sleepnot.git
-cd Sleepnot
+git clone https://github.com/sleepnot/sleepnot.git
+cd sleepnot
 
 # Install server dependencies
 cd server
@@ -217,7 +217,7 @@ You can easily deploy Sleepnot as a Web Service on [Render](https://render.com) 
 4. Click **Connect** > **Drivers** > copy your connection string (`mongodb+srv://...`).
 
 ### Step 2: Deploy on Render
-1. Connect your GitHub repository (`https://github.com/Dipeshgkp/Sleepnot`) to Render as a **Web Service**.
+1. Connect your GitHub repository (`https://github.com/sleepnot/sleepnot`) to Render as a **Web Service**.
 2. Configure settings:
    - **Environment**: `Node`
    - **Region**: Choose the closest region (e.g., Oregon, Frankfurt, Singapore)

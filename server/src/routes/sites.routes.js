@@ -1,7 +1,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const { z } = require('zod');
-const { Site, Ping } = require('../models');
+const { Site, Ping, Blocklist } = require('../models');
 const { authMiddleware } = require('../middleware/auth');
 const { validateBody } = require('../middleware/validate');
 const { validateUrlForSSRF } = require('../services/ssrf.service');
@@ -197,6 +197,19 @@ router.post('/', validateBody(createSiteSchema), async (req, res, next) => {
         });
       }
 
+      // Check opt-out domain blocklist
+      try {
+        const parsedHost = new URL(url).hostname;
+        const isBlocked = await Blocklist.isDomainBlocked(parsedHost);
+        if (isBlocked) {
+          return res.status(400).json({
+            error: `Domain "${parsedHost}" is blocked from monitoring per the domain owner's opt-out request.`,
+          });
+        }
+      } catch (urlErr) {
+        return res.status(400).json({ error: 'Invalid URL provided.' });
+      }
+
       // Generate unique verification token
       const verifyToken = `sleepnot_${crypto.randomBytes(16).toString('hex')}`;
 
@@ -247,6 +260,19 @@ router.put('/:id', validateBody(updateSiteSchema), async (req, res, next) => {
       } catch (ssrfErr) {
         return res.status(400).json({ error: `SSRF check failed: ${ssrfErr.message}` });
       }
+
+      try {
+        const parsedHost = new URL(url).hostname;
+        const isBlocked = await Blocklist.isDomainBlocked(parsedHost);
+        if (isBlocked) {
+          return res.status(400).json({
+            error: `Domain "${parsedHost}" is blocked from monitoring per the domain owner's opt-out request.`,
+          });
+        }
+      } catch (urlErr) {
+        return res.status(400).json({ error: 'Invalid URL provided.' });
+      }
+
       site.verified = false;
       site.verifyToken = `sleepnot_${crypto.randomBytes(16).toString('hex')}`;
       site.url = url;
@@ -326,6 +352,16 @@ router.post('/:id/verify', verifyLimiter, async (req, res, next) => {
     }
 
     const verifyUrl = `${site.url.replace(/\/+$/, '')}/sleepnot-verify`;
+
+    try {
+      const parsedHost = new URL(site.url).hostname;
+      const isBlocked = await Blocklist.isDomainBlocked(parsedHost);
+      if (isBlocked) {
+        return res.status(400).json({
+          error: `Domain "${parsedHost}" is blocked from monitoring per the domain owner's opt-out request.`,
+        });
+      }
+    } catch (e) {}
 
     let verifyResponse;
     try {

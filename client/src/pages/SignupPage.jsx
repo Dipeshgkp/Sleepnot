@@ -10,6 +10,7 @@ export default function SignupPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [termsAccepted, setTermsAccepted] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -30,10 +31,15 @@ export default function SignupPage() {
       return;
     }
 
+    if (!termsAccepted) {
+      setError('You must agree to the Terms of Service and Privacy Policy to register.');
+      return;
+    }
+
     setLoading(true);
 
     try {
-      await signup(email, password);
+      await signup(email, password, termsAccepted);
       navigate('/dashboard');
     } catch (err) {
       setError(err.message || 'Failed to create account. Please try again.');
@@ -143,10 +149,31 @@ export default function SignupPage() {
             </div>
           </div>
 
+          <div className="flex items-start gap-2.5 pt-1">
+            <input
+              type="checkbox"
+              id="signup-terms"
+              required
+              checked={termsAccepted}
+              onChange={(e) => setTermsAccepted(e.target.checked)}
+              className="mt-0.5 w-4 h-4 rounded text-emerald-600 focus:ring-emerald-500 border-slate-300 dark:border-slate-700 bg-white dark:bg-slate-950 cursor-pointer"
+            />
+            <label htmlFor="signup-terms" className="text-xs text-slate-600 dark:text-slate-400 cursor-pointer leading-relaxed">
+              I agree to the{' '}
+              <Link to="/terms" target="_blank" className="text-emerald-600 dark:text-emerald-400 underline font-medium">
+                Terms of Service
+              </Link>{' '}
+              and{' '}
+              <Link to="/privacy" target="_blank" className="text-emerald-600 dark:text-emerald-400 underline font-medium">
+                Privacy Policy
+              </Link>.
+            </label>
+          </div>
+
           <button
             type="submit"
-            disabled={loading}
-            className="w-full mt-2 py-3 px-4 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-medium rounded-xl shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2 cursor-pointer active:scale-98"
+            disabled={loading || !termsAccepted}
+            className="w-full mt-2 py-3 px-4 bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white font-medium rounded-xl shadow-lg shadow-emerald-600/25 transition flex items-center justify-center gap-2 cursor-pointer active:scale-98 disabled:cursor-not-allowed"
           >
             {loading ? (
               <span className="w-4 h-4 border-2 border-white/20 border-t-white rounded-full animate-spin" />
@@ -165,6 +192,17 @@ export default function SignupPage() {
             Sign in
           </Link>
         </p>
+
+        {/* Slim Legal Links Row */}
+        <div className="mt-8 pt-6 border-t border-slate-200 dark:border-slate-800 text-center flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-slate-500">
+          <Link to="/privacy" className="hover:text-emerald-600 dark:hover:text-emerald-400">Privacy Policy</Link>
+          <span>·</span>
+          <Link to="/terms" className="hover:text-emerald-600 dark:hover:text-emerald-400">Terms of Service</Link>
+          <span>·</span>
+          <Link to="/cookies" className="hover:text-emerald-600 dark:hover:text-emerald-400">Cookie Policy</Link>
+          <span>·</span>
+          <Link to="/contact" className="hover:text-emerald-600 dark:hover:text-emerald-400">Contact</Link>
+        </div>
       </div>
     </div>
   );

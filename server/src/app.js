@@ -63,10 +63,12 @@ app.get('/api/health', (req, res) => {
 
 const authRoutes = require('./routes/auth.routes');
 const sitesRoutes = require('./routes/sites.routes');
+const contactRoutes = require('./routes/contact.routes');
 
 // Mount API routes
 app.use('/api/auth', authRoutes);
 app.use('/api/sites', sitesRoutes);
+app.use('/api', contactRoutes);
 
 // Serve client production build if available
 const clientDistPath = path.resolve(__dirname, '../../client/dist');

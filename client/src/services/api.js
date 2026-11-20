@@ -30,10 +30,25 @@ export const api = {
   // Auth
   me: () => request('/auth/me'),
   login: (email, password) => request('/auth/login', { method: 'POST', body: JSON.stringify({ email, password }) }),
-  signup: (email, password) => request('/auth/signup', { method: 'POST', body: JSON.stringify({ email, password }) }),
+  signup: (email, password, terms_accepted = true) =>
+    request('/auth/signup', { method: 'POST', body: JSON.stringify({ email, password, terms_accepted }) }),
   forgotPassword: (email) => request('/auth/forgot-password', { method: 'POST', body: JSON.stringify({ email }) }),
   resetPassword: (token, password) => request('/auth/reset-password', { method: 'POST', body: JSON.stringify({ token, password }) }),
   logout: () => request('/auth/logout', { method: 'POST' }),
+
+  // Account & Data Controls
+  changePassword: (currentPassword, newPassword) =>
+    request('/auth/change-password', { method: 'PUT', body: JSON.stringify({ currentPassword, newPassword }) }),
+  updateAlertPreferences: (downRecoveryEmails) =>
+    request('/auth/alert-preferences', { method: 'PUT', body: JSON.stringify({ downRecoveryEmails }) }),
+  exportData: () => request('/auth/export-data'),
+  deleteAccount: (password, confirmText) =>
+    request('/auth/account', { method: 'DELETE', body: JSON.stringify({ password, confirmText }) }),
+
+  // Public & Inquiries
+  sendContact: (contactData) => request('/contact', { method: 'POST', body: JSON.stringify(contactData) }),
+  optOutDomain: (domainData) => request('/abuse/opt-out', { method: 'POST', body: JSON.stringify(domainData) }),
+  getStatus: () => request('/status'),
 
   // Sites
   getSites: () => request('/sites'),

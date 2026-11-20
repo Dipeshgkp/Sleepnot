@@ -2,7 +2,7 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { LogOut, LayoutDashboard, Sun, Moon } from 'lucide-react';
+import { LogOut, LayoutDashboard, Settings, Sun, Moon } from 'lucide-react';
 import SleepnotLogo from './SleepnotLogo';
 
 export default function Navbar() {
@@ -48,6 +48,14 @@ export default function Navbar() {
               >
                 <LayoutDashboard className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 Dashboard
+              </Link>
+              <Link
+                to="/settings"
+                className="hidden sm:flex items-center gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/80 transition"
+                title="Account Settings"
+              >
+                <Settings className="w-4 h-4 text-slate-500 hover:text-emerald-500" />
+                Settings
               </Link>
 
               <div className="flex items-center gap-2 pl-2 sm:pl-3 border-l border-slate-200 dark:border-slate-800 text-sm">

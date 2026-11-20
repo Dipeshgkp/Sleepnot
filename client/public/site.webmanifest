@@ -1,0 +1,16 @@
+{
+  "name": "Sleepnot",
+  "short_name": "Sleepnot",
+  "description": "Keep-alive automated monitoring for free-tier web deployments",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#10b981",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

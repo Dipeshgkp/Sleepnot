@@ -115,8 +115,9 @@ export default function DashboardPage() {
                 {totalSites} / 5 slots
               </span>
             </h1>
-            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
-              Active keep-alive pings running automatically every 5–14 minutes to prevent free-tier sleep
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1 flex items-center gap-2">
+              <span>Active keep-alive pings running automatically every 5–14 minutes to prevent free-tier sleep.</span>
+              <a href="/faq" target="_blank" rel="noreferrer" className="text-emerald-600 dark:text-emerald-400 underline font-medium hidden sm:inline">Need help?</a>
             </p>
           </div>
 
@@ -146,9 +147,14 @@ export default function DashboardPage() {
 
         {/* Global Error Banner */}
         {error && (
-          <div className="p-4 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 rounded-2xl text-rose-700 dark:text-rose-300 text-sm flex items-center gap-3">
-            <AlertCircle className="w-5 h-5 shrink-0" />
-            <span>{error}</span>
+          <div className="p-4 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 rounded-2xl text-rose-700 dark:text-rose-300 text-sm flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <AlertCircle className="w-5 h-5 shrink-0" />
+              <span>{error}</span>
+            </div>
+            <a href="/faq" target="_blank" rel="noreferrer" className="text-xs font-semibold underline shrink-0 hover:opacity-80">
+              Need help? View FAQ
+            </a>
           </div>
         )}
 
@@ -270,7 +276,7 @@ export default function DashboardPage() {
                     <span>+ Add Your First Site</span>
                   </button>
                   <span className="text-xs text-slate-500 dark:text-slate-400">
-                    Takes under 2 minutes · 5 free slots included
+                    Takes under 2 minutes · 5 free slots included · <a href="/faq" target="_blank" rel="noreferrer" className="text-emerald-600 dark:text-emerald-400 underline font-medium">Need help?</a>
                   </span>
                 </div>
               </div>

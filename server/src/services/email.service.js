@@ -64,8 +64,10 @@ async function sendAlertEmail({ to, subject, html, text }) {
  * Send site down alert (triggered after 3 consecutive failures).
  */
 async function sendSiteDownAlert(site, userEmail) {
+  const appBaseUrl = config.APP_URL ? config.APP_URL.replace(/\/+$/, '') : 'https://sleepnot.app';
+  const settingsUrl = `${appBaseUrl}/settings`;
   const subject = `🚨 [Sleepnot Alert] Site Down: ${site.name}`;
-  const text = `Alert: Your site "${site.name}" (${site.url}) has failed 3 consecutive keep-alive pings.\nLast Status Code: ${site.last_status || 'Connection Error/Timeout'}\nTime: ${new Date().toUTCString()}\n\nPlease check your hosting dashboard (Render, Koyeb, Railway) to ensure your service is healthy.`;
+  const text = `Alert: Your site "${site.name}" (${site.url}) has failed 3 consecutive keep-alive pings.\nLast Status Code: ${site.last_status || 'Connection Error/Timeout'}\nTime: ${new Date().toUTCString()}\n\nPlease check your hosting dashboard (Render, Koyeb, Railway) to ensure your service is healthy.\n\n---\nYou received this because you added "${site.name}" to Sleepnot.\nManage alert preferences in Settings: ${settingsUrl}`;
 
   const html = `
     <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 8px;">
@@ -91,6 +93,10 @@ async function sendSiteDownAlert(site, userEmail) {
         </tr>
       </table>
       <p style="color: #475569; font-size: 14px;">Sleepnot will continue pinging on your configured interval and will notify you as soon as the site recovers.</p>
+      <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; line-height: 1.5;">
+        You received this because you added <strong>${site.name}</strong> to Sleepnot.<br />
+        <a href="${settingsUrl}" style="color: #10b981; text-decoration: underline;">Manage your alert preferences in Settings</a>
+      </div>
     </div>
   `;
 
@@ -101,8 +107,10 @@ async function sendSiteDownAlert(site, userEmail) {
  * Send site recovered alert (triggered when site succeeds after being down).
  */
 async function sendSiteRecoveredAlert(site, userEmail, responseMs) {
+  const appBaseUrl = config.APP_URL ? config.APP_URL.replace(/\/+$/, '') : 'https://sleepnot.app';
+  const settingsUrl = `${appBaseUrl}/settings`;
   const subject = `✅ [Sleepnot Recovered] Site Restored: ${site.name}`;
-  const text = `Good news! Your site "${site.name}" (${site.url}) has recovered and responded successfully in ${responseMs}ms.\nTime: ${new Date().toUTCString()}`;
+  const text = `Good news! Your site "${site.name}" (${site.url}) has recovered and responded successfully in ${responseMs}ms.\nTime: ${new Date().toUTCString()}\n\n---\nYou received this because you added "${site.name}" to Sleepnot.\nManage alert preferences in Settings: ${settingsUrl}`;
 
   const html = `
     <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 8px;">
@@ -127,6 +135,10 @@ async function sendSiteRecoveredAlert(site, userEmail, responseMs) {
           <td style="padding: 8px; border-bottom: 1px solid #e2e8f0;">${new Date().toUTCString()}</td>
         </tr>
       </table>
+      <div style="margin-top: 24px; padding-top: 16px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; line-height: 1.5;">
+        You received this because you added <strong>${site.name}</strong> to Sleepnot.<br />
+        <a href="${settingsUrl}" style="color: #10b981; text-decoration: underline;">Manage your alert preferences in Settings</a>
+      </div>
     </div>
   `;
 
@@ -170,9 +182,55 @@ async function sendPasswordResetEmail(userEmail, resetToken, clientUrl) {
   return sendAlertEmail({ to: userEmail, subject, text, html });
 }
 
+/**
+ * Send contact inquiry notification to internal CONTACT_INBOX.
+ * Reply-To is set to visitor's email. Never crashes if email dispatch fails.
+ */
+async function sendContactNotification({ name, email, subject, message }) {
+  if (!config.CONTACT_INBOX) {
+    console.log(`[Contact Form] (No CONTACT_INBOX configured) Message from ${name} <${email}>: [${subject}] ${message}`);
+    return { mock: true, sent: true };
+  }
+
+  const mailer = getTransporter();
+  const mailSubject = `📩 [Sleepnot Contact] ${subject}: from ${name}`;
+  const text = `New contact form submission:\n\nFrom: ${name} <${email}>\nTopic: ${subject}\nTime: ${new Date().toUTCString()}\n\nMessage:\n${message}\n`;
+  const html = `
+    <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 24px; border: 1px solid #e2e8f0; border-radius: 8px;">
+      <h3 style="color: #0f172a; margin-top: 0;">New Contact Form Message</h3>
+      <p><strong>From:</strong> ${name} &lt;${email}&gt;</p>
+      <p><strong>Topic:</strong> ${subject}</p>
+      <p><strong>Date:</strong> ${new Date().toUTCString()}</p>
+      <hr style="border: 0; border-top: 1px solid #e2e8f0; margin: 16px 0;" />
+      <div style="background-color: #f8fafc; padding: 16px; border-radius: 6px; white-space: pre-wrap; font-family: monospace; font-size: 13px;">${message}</div>
+    </div>
+  `;
+
+  if (!mailer) {
+    console.log(`[Contact Form Mock] Dispatched to internal inbox. Reply-To: ${email}`);
+    return { mock: true, sent: true };
+  }
+
+  try {
+    const info = await mailer.sendMail({
+      from: config.SMTP_FROM,
+      to: config.CONTACT_INBOX,
+      replyTo: email,
+      subject: mailSubject,
+      text,
+      html,
+    });
+    return { mock: false, sent: true, messageId: info.messageId };
+  } catch (err) {
+    console.error('[Contact Form] Failed to dispatch contact notification email:', err.message);
+    return { error: err.message, sent: false };
+  }
+}
+
 module.exports = {
   sendAlertEmail,
   sendSiteDownAlert,
   sendSiteRecoveredAlert,
   sendPasswordResetEmail,
+  sendContactNotification,
 };

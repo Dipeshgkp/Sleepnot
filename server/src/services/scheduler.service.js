@@ -1,7 +1,7 @@
 const cron = require('node-cron');
 const pLimitModule = require('p-limit');
 const pLimit = pLimitModule.default || pLimitModule;
-const { Site, Ping } = require('../models');
+const { Site, Ping, Blocklist } = require('../models');
 const { pingSite } = require('./ping.service');
 const { fetchSafe } = require('./fetchSafe');
 const config = require('../config/env');
@@ -60,8 +60,8 @@ async function runPingCycle() {
     }
   }
 
-  // 1. Fetch all active and verified sites with owner emails from MongoDB
-  const candidates = await Site.find({ active: true, verified: true }).populate('userId', 'email');
+  // 1. Fetch all active and verified sites with owner emails and alert preferences from MongoDB
+  const candidates = await Site.find({ active: true, verified: true }).populate('userId', 'email alertPreferences');
 
   if (candidates.length === 0) {
     return;
@@ -106,6 +106,12 @@ async function runPingCycle() {
     const hostname = getHostname(site.url);
     if (!hostname) continue;
 
+    // Check if domain is on the opt-out blocklist
+    const isBlocked = await Blocklist.isDomainBlocked(hostname);
+    if (isBlocked) {
+      continue;
+    }
+
     // Check in-memory map or persist across restarts by inspecting DB lastPingAt
     let domainLastPing = domainLastPingMap.get(hostname);
     if (domainLastPing === undefined) {
@@ -143,6 +149,7 @@ async function runPingCycle() {
           _id: site._id,
           id: site._id.toString(),
           user_email: site.userId ? site.userId.email : null,
+          user_alert_pref: site.userId?.alertPreferences?.downRecoveryEmails !== false,
         };
         const result = await pingSite(pingPayload);
         console.log(`[Ping] Site "${site.name}" (${site.url}) => Status: ${result.statusCode}, Time: ${result.responseMs}ms, OK: ${result.ok}`);
@@ -160,19 +167,20 @@ async function runPingCycle() {
  * Pings own public /api/health every 10 minutes to prevent Render free-tier sleep.
  */
 async function runSelfPing() {
-  if (!config.APP_URL) {
+  const targetUrl = config.APP_URL || process.env.RENDER_EXTERNAL_URL || config.SELF_PING_URL;
+  if (!targetUrl) {
     return;
   }
 
   try {
-    const healthUrl = `${config.APP_URL.replace(/\/+$/, '')}/api/health`;
+    const healthUrl = `${targetUrl.replace(/\/+$/, '')}/api/health`;
     const response = await fetchSafe(healthUrl, {
       timeoutMs: 10000,
       userAgent: 'Sleepnot/1.0',
     });
     console.log(`[Self-Ping] Successfully pinged ${healthUrl} => Status: ${response.statusCode} in ${response.responseMs}ms (Sleepnot is awake!)`);
   } catch (err) {
-    console.warn(`[Self-Ping] Self-ping to ${config.APP_URL}/api/health failed:`, err.message);
+    console.warn(`[Self-Ping] Self-ping to ${targetUrl}/api/health failed:`, err.message);
   }
 }
 
@@ -207,13 +215,16 @@ function startScheduler() {
   });
 
   // Self-ping cron: runs every 10 minutes (*/10 * * * *) to prevent Render from sleeping
-  if (config.APP_URL) {
-    console.log(`[Scheduler] Scheduling 10-minute self-ping keep-alive to ${config.APP_URL}/api/health (*/10 * * * *)...`);
+  const selfPingTarget = config.APP_URL || process.env.RENDER_EXTERNAL_URL || config.SELF_PING_URL;
+  if (selfPingTarget) {
+    console.log(`[Scheduler] Scheduling 10-minute self-ping keep-alive to ${selfPingTarget.replace(/\/+$/, '')}/api/health (*/10 * * * *)...`);
     selfPingCronJob = cron.schedule('*/10 * * * *', () => {
       runSelfPing().catch(err => {
         console.error('[Scheduler] Error in self-ping task:', err.message);
       });
     });
+  } else {
+    console.log('[Scheduler] Self-ping keep-alive inactive (APP_URL or RENDER_EXTERNAL_URL not set).');
   }
 
   // Run cleanup once daily at midnight (0 0 * * *)

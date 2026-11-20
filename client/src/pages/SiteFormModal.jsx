@@ -109,9 +109,19 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
         <h3 id="site-form-modal-title" className="text-xl font-bold text-slate-900 dark:text-white mb-1">
           {editSite ? 'Edit Monitored Site' : 'Add New Site'}
         </h3>
-        <p className="text-xs text-slate-500 dark:text-slate-400 mb-5">
+        <p className="text-xs text-slate-500 dark:text-slate-400 mb-3">
           {editSite ? 'Update keep-alive ping schedule or details' : 'Keep your deployed project alive with scheduled pings'}
         </p>
+
+        <div className="mb-4 p-3 bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 rounded-xl text-xs text-slate-600 dark:text-slate-400 flex items-start gap-2">
+          <Info className="w-4 h-4 text-emerald-600 dark:text-emerald-400 mt-0.5 shrink-0" />
+          <span>
+            Only add sites you own. Check your hosting provider's terms about keep-alive pings.{' '}
+            <a href="/faq" target="_blank" rel="noreferrer" className="text-emerald-600 dark:text-emerald-400 underline font-medium">
+              Learn more in FAQ
+            </a>.
+          </span>
+        </div>
 
         {error && (
           <div className="mb-4 p-3 bg-rose-50 dark:bg-rose-500/10 border border-rose-200 dark:border-rose-500/20 rounded-xl text-rose-700 dark:text-rose-300 text-sm flex items-start gap-2.5">

@@ -2,7 +2,15 @@ const http = require('http');
 const https = require('https');
 const dns = require('dns');
 const net = require('net');
+const config = require('../config/env');
 const { validateUrlForSSRF, isPrivateIP } = require('./ssrf.service');
+
+const getBaseAppUrl = () => {
+  const url = config.APP_URL || 'https://sleepnot.app';
+  return url.replace(/\/+$/, '');
+};
+
+const DEFAULT_USER_AGENT = `Sleepnot/1.0 (+${getBaseAppUrl()}/abuse)`;
 
 /**
  * Safely fetches an HTTP/HTTPS URL with SSRF protection,
@@ -13,7 +21,7 @@ async function fetchSafe(targetUrl, options = {}) {
   const {
     timeoutMs = 30000,
     maxRedirects = 3,
-    userAgent = 'Sleepnot/1.0',
+    userAgent = DEFAULT_USER_AGENT,
     currentRedirectCount = 0,
     maxBytes = 64 * 1024, // 64 KB cap
     skipSsrfCheck = false, // Internal flag for testing only; redirects ALWAYS enforce SSRF

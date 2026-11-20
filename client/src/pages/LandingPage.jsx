@@ -3,12 +3,14 @@ import { Link } from 'react-router-dom';
 import { Zap, ShieldCheck, Clock, Bell, ArrowRight, Server, CheckCircle2 } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import SleepnotLogo from '../components/SleepnotLogo';
+import MetaTags from '../components/MetaTags';
 
 export default function LandingPage() {
   const { user } = useAuth();
 
   return (
     <div className="min-h-screen bg-slate-50 dark:bg-slate-950 text-slate-900 dark:text-slate-100 flex flex-col selection:bg-emerald-500 selection:text-white transition-colors duration-150">
+      <MetaTags />
       
       {/* Hero Section (Wide Full-Bleed 7XL Container) */}
       <section className="relative overflow-hidden pt-20 pb-20 md:pt-32 md:pb-32 border-b border-slate-200 dark:border-slate-800">
@@ -174,18 +176,50 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* CTA Footer (Wide 7XL Container) */}
-      <footer className="mt-auto py-12 border-t border-slate-200 dark:border-slate-800 text-center text-xs text-slate-600 dark:text-slate-500">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <SleepnotLogo height={30} />
-            <span className="hidden sm:inline">— Keep-Alive Automation for Student & Indie Apps</span>
+      {/* Honest "Is This Allowed?" Section */}
+      <section className="py-16 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-3xl p-8 sm:p-10 flex flex-col md:flex-row items-center justify-between gap-8 shadow-sm dark:shadow-none">
+          <div className="space-y-2 max-w-2xl">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300">
+              Honest Notice
+            </div>
+            <h3 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
+              Is keep-alive pinging allowed by hosting providers?
+            </h3>
+            <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+              Most free tiers provide a monthly allowance (e.g. Render gives 750 free instance hours per month). Keeping an app awake 24/7 uses ~720–744 hours, leaving zero margin if you run multiple instances. We encourage using our Custom Active Hours feature so your services sleep at night.
+            </p>
           </div>
-          <div>
-            Built with care for developers everywhere.
+          <Link
+            to="/faq"
+            className="inline-flex items-center gap-2 px-6 py-3 bg-slate-100 hover:bg-slate-200 dark:bg-slate-800 dark:hover:bg-slate-700 text-slate-800 dark:text-slate-200 rounded-xl text-xs sm:text-sm font-semibold transition shrink-0 cursor-pointer"
+          >
+            <span>Read Hosting Policy FAQ</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+      </section>
+
+      {/* Closing Call to Action */}
+      <section className="py-20 bg-slate-900 text-white border-t border-slate-800 text-center">
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
+          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+            Stop waiting 50 seconds for your apps to wake up
+          </h2>
+          <p className="text-slate-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+            Free forever for up to 5 sites. Built by developers for developers.
+          </p>
+          <div className="pt-2">
+            <Link
+              to={user ? '/dashboard' : '/signup'}
+              className="inline-flex items-center gap-2 px-8 py-3.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-sm transition shadow-lg shadow-emerald-500/20 cursor-pointer"
+            >
+              <span>{user ? 'Go to Dashboard' : 'Get Started Free'}</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
           </div>
         </div>
-      </footer>
+      </section>
     </div>
   );
 }

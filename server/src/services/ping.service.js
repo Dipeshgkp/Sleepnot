@@ -70,7 +70,7 @@ async function pingSite(site) {
         }
       );
 
-      if (shouldSendRecovery && site.user_email) {
+      if (shouldSendRecovery && site.user_email && site.user_alert_pref !== false) {
         sendSiteRecoveredAlert(
           { ...site, last_status: statusCode },
           site.user_email,
@@ -93,7 +93,7 @@ async function pingSite(site) {
         }
       );
 
-      if (shouldSendDownAlert && site.user_email) {
+      if (shouldSendDownAlert && site.user_email && site.user_alert_pref !== false) {
         sendSiteDownAlert(
           { ...site, last_status: statusCode, consecutive_fails: newFails },
           site.user_email
