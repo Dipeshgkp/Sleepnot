@@ -16,7 +16,7 @@ const config = {
   SMTP_FROM: process.env.SMTP_FROM || 'Sleepnot Alerts <no-reply@sleepnot.app>',
 };
 
-// Security Check: Verify JWT Secret strength
+// Security Check: Verify JWT Secret strength in production
 if (config.NODE_ENV === 'production') {
   if (
     !process.env.JWT_SECRET ||
@@ -24,8 +24,8 @@ if (config.NODE_ENV === 'production') {
     process.env.JWT_SECRET.includes('dev_super_secret') ||
     process.env.JWT_SECRET.includes('replace')
   ) {
-    console.warn(
-      '\n[SECURITY WARNING] Weak or default JWT_SECRET detected in production! Please generate a cryptographically strong random secret with at least 32 characters.\n'
+    throw new Error(
+      '[FATAL SECURITY ERROR] A strong, cryptographically secure JWT_SECRET of at least 32 characters is required in production! Server startup aborted.'
     );
   }
 }

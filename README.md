@@ -96,6 +96,12 @@
 
 ## ⚙️ Environment Variables
 
+> [!WARNING]
+> ### 🗄️ Database Persistence & Ephemeral Cloud Hosting Notice
+> - **Production (MongoDB Atlas)**: Sleepnot connects to cloud-hosted MongoDB Atlas via `MONGODB_URI`. Because data is stored in the cloud, all registered users, sites, and telemetry survive ephemeral container restarts, spin-down sleep cycles, and platform redeployments (e.g., Render, Railway, Koyeb, Fly.io).
+> - **Native 7-Day TTL Expiration**: Ping logs use MongoDB's native TTL index (`expires: '7d'`), auto-purging entries older than 7 days without manual database maintenance.
+> - **Ephemeral Storage Warning (SQLite Legacy)**: On containerized cloud platforms (such as Render or Heroku free tier), local disk files are ephemeral and get wiped whenever a container restarts or deploys. Sleepnot uses MongoDB Atlas specifically to eliminate data loss. If running any file-based database, a persistent volume mount is required.
+
 Create a `.env` file in `/server/.env` based on `.env.example`:
 
 | Variable | Description | Example / Default |

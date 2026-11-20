@@ -6,16 +6,24 @@ let transporter = null;
 function getTransporter() {
   if (transporter) return transporter;
 
-  if (config.SMTP_HOST && config.SMTP_USER) {
-    transporter = nodemailer.createTransport({
-      host: config.SMTP_HOST,
-      port: config.SMTP_PORT,
-      secure: config.SMTP_PORT === 465,
-      auth: {
-        user: config.SMTP_USER,
-        pass: config.SMTP_PASS,
-      },
-    });
+  try {
+    if (config.SMTP_HOST && config.SMTP_USER) {
+      transporter = nodemailer.createTransport({
+        host: config.SMTP_HOST,
+        port: config.SMTP_PORT,
+        secure: config.SMTP_PORT === 465,
+        auth: {
+          user: config.SMTP_USER,
+          pass: config.SMTP_PASS,
+        },
+        connectionTimeout: 10000,
+        greetingTimeout: 10000,
+        socketTimeout: 15000,
+      });
+    }
+  } catch (err) {
+    console.error('[Email Service] Failed to initialize SMTP transporter:', err.message);
+    transporter = null;
   }
   return transporter;
 }

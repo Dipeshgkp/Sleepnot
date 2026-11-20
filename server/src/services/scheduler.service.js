@@ -67,6 +67,19 @@ async function runPingCycle() {
     return;
   }
 
+  // Sort candidates by overdue urgency (elapsed / interval) descending
+  // Sites closest to or past their timeout (especially 14-min interval sites) get prioritized
+  // so a 5-min site on the same domain cannot starve a 14-min site.
+  candidates.sort((a, b) => {
+    const intA = a.intervalMin || a.interval_min || 10;
+    const intB = b.intervalMin || b.interval_min || 10;
+    const lastA = (a.lastPingAt || a.last_ping_at) ? new Date(a.lastPingAt || a.last_ping_at).getTime() : 0;
+    const lastB = (b.lastPingAt || b.last_ping_at) ? new Date(b.lastPingAt || b.last_ping_at).getTime() : 0;
+    const ratioA = lastA === 0 ? Infinity : (now - lastA) / (intA * 60000);
+    const ratioB = lastB === 0 ? Infinity : (now - lastB) / (intB * 60000);
+    return ratioB - ratioA;
+  });
+
   const sitesToPing = [];
 
   for (const site of candidates) {
@@ -83,8 +96,8 @@ async function runPingCycle() {
     if (lastPing) {
       const lastPingTime = new Date(lastPing).getTime();
       const minutesElapsed = (now - lastPingTime) / 60000;
-      // Buffer by 20 seconds to prevent drift issues
-      if (minutesElapsed < (intervalMin - 0.33)) {
+      // Buffer by 30 seconds (0.5m) to prevent cron timing drift from skipping a cycle
+      if (minutesElapsed < (intervalMin - 0.5)) {
         continue;
       }
     }
@@ -93,7 +106,17 @@ async function runPingCycle() {
     const hostname = getHostname(site.url);
     if (!hostname) continue;
 
-    const domainLastPing = domainLastPingMap.get(hostname);
+    // Check in-memory map or persist across restarts by inspecting DB lastPingAt
+    let domainLastPing = domainLastPingMap.get(hostname);
+    if (domainLastPing === undefined) {
+      // Find the most recent lastPingAt among all candidate sites sharing this domain in the DB
+      const sameDomainSites = candidates.filter(s => getHostname(s.url) === hostname && (s.lastPingAt || s.last_ping_at));
+      if (sameDomainSites.length > 0) {
+        domainLastPing = Math.max(...sameDomainSites.map(s => new Date(s.lastPingAt || s.last_ping_at).getTime()));
+        domainLastPingMap.set(hostname, domainLastPing);
+      }
+    }
+
     if (domainLastPing && (now - domainLastPing) < 5 * 60 * 1000) {
       // Domain was pinged within the last 5 minutes, skip for now
       continue;
