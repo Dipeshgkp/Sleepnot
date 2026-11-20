@@ -2,7 +2,8 @@ import React from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { Zap, LogOut, LayoutDashboard, Sun, Moon } from 'lucide-react';
+import { LogOut, LayoutDashboard, Sun, Moon } from 'lucide-react';
+import SleepnotLogo from './SleepnotLogo';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
@@ -18,16 +19,9 @@ export default function Navbar() {
     <header className="border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur sticky top-0 z-40 transition-colors duration-150">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Brand */}
-        <Link to="/" className="flex items-center gap-2.5 group">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center shadow-lg shadow-indigo-500/20 group-hover:scale-105 transition-transform">
-            <Zap className="w-5 h-5 text-white fill-white" />
-          </div>
-          <div>
-            <span className="text-xl font-bold tracking-tight text-slate-900 dark:text-white flex items-center gap-1.5">
-              Sleepnot
-              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" title="Engine Active" />
-            </span>
-          </div>
+        <Link to="/" className="flex items-center gap-1.5 group hover:opacity-95 transition-opacity" title="Sleepnot Home">
+          <SleepnotLogo height={34} />
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse -ml-1 mt-1 shrink-0" title="Engine Active" />
         </Link>
 
         {/* Right side actions */}

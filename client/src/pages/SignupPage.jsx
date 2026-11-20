@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
-import { Zap, AlertCircle, ArrowRight, Lock, Mail } from 'lucide-react';
+import { AlertCircle, ArrowRight, Lock, Mail } from 'lucide-react';
+import SleepnotLogo from '../components/SleepnotLogo';
 
 export default function SignupPage() {
   const [email, setEmail] = useState('');
@@ -43,8 +44,8 @@ export default function SignupPage() {
     <div className="min-h-[calc(100vh-64px)] flex items-center justify-center p-4 bg-slate-50 dark:bg-slate-950 transition-colors duration-150">
       <div className="w-full max-w-md bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-8 shadow-xl dark:shadow-2xl">
         <div className="text-center mb-6">
-          <div className="w-10 h-10 rounded-xl bg-indigo-50 dark:bg-indigo-600/10 border border-indigo-200 dark:border-indigo-500/20 text-indigo-600 dark:text-indigo-400 flex items-center justify-center mx-auto mb-3 shadow-sm">
-            <Zap className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+          <div className="flex justify-center mb-3">
+            <SleepnotLogo iconOnly height={44} />
           </div>
           <h2 className="text-2xl font-bold text-slate-900 dark:text-white tracking-tight">Create your account</h2>
           <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Start keeping your deployed apps awake with Sleepnot</p>

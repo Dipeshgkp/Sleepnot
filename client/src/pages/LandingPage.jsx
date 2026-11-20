@@ -2,6 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import { Zap, ShieldCheck, Clock, Bell, AlertTriangle, ArrowRight, Server } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import SleepnotLogo from '../components/SleepnotLogo';
 
 export default function LandingPage() {
   const { user } = useAuth();
@@ -13,6 +14,10 @@ export default function LandingPage() {
         <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(99,102,241,0.12),rgba(255,255,255,0))] dark:bg-[radial-gradient(ellipse_80%_80%_at_50%_-20%,rgba(99,102,241,0.2),rgba(255,255,255,0))]" />
         
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 relative text-center">
+          <div className="flex justify-center mb-6">
+            <SleepnotLogo height={52} className="hover:scale-105 transition-transform" />
+          </div>
+
           <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-indigo-50 dark:bg-indigo-500/10 border border-indigo-200 dark:border-indigo-500/20 text-indigo-700 dark:text-indigo-400 text-xs font-semibold mb-6 shadow-sm">
             <Zap className="w-3.5 h-3.5" /> Built for students & indie hackers
           </div>
@@ -165,9 +170,8 @@ export default function LandingPage() {
       <footer className="mt-auto py-12 border-t border-slate-200 dark:border-slate-900 text-center text-xs text-slate-600 dark:text-slate-500">
         <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-2">
-            <Zap className="w-4 h-4 text-indigo-600 dark:text-indigo-500" />
-            <span className="font-semibold text-slate-800 dark:text-slate-300">Sleepnot</span>
-            <span>— Keep-Alive Automation for Student Apps</span>
+            <SleepnotLogo height={28} />
+            <span className="hidden sm:inline">— Keep-Alive Automation for Student Apps</span>
           </div>
           <div>
             Built with care for developers everywhere.
