@@ -1,146 +1,87 @@
-import React, { useState, useRef, useEffect } from 'react';
-import { Link, useNavigate, useLocation } from 'react-router-dom';
+import React from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
-import { LogOut, Sun, Moon, LayoutDashboard } from 'lucide-react';
+import { LogOut, LayoutDashboard, Sun, Moon } from 'lucide-react';
 import SleepnotLogo from './SleepnotLogo';
-import Container from './ui/Container';
 
 export default function Navbar() {
   const { user, logout } = useAuth();
-  const { toggleTheme, isDark } = useTheme();
+  const { theme, toggleTheme, isDark } = useTheme();
   const navigate = useNavigate();
-  const location = useLocation();
-
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef(null);
 
   const handleLogout = async () => {
-    setMenuOpen(false);
     await logout();
     navigate('/');
   };
 
-  // Close dropdown on click outside
-  useEffect(() => {
-    function handleClickOutside(e) {
-      if (menuRef.current && !menuRef.current.contains(e.target)) {
-        setMenuOpen(false);
-      }
-    }
-    if (menuOpen) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [menuOpen]);
-
-  // Close dropdown on route change
-  useEffect(() => {
-    setMenuOpen(false);
-  }, [location.pathname]);
-
-  const initial = user?.email ? user.email[0].toUpperCase() : 'U';
-
   return (
-    <header className="sticky top-0 z-40 w-full h-16 border-b border-[var(--border)] bg-[var(--surface)]/80 backdrop-blur-md transition-colors duration-150">
-      <Container className="h-full flex items-center justify-between">
-        {/* Left: Brand Logo */}
-        <Link
-          to="/"
-          className="flex items-center transition-opacity hover:opacity-90"
-          title="Sleepnot Home"
-        >
-          <SleepnotLogo markSize={24} />
+    <header className="border-b border-slate-200 dark:border-slate-800 bg-white/80 dark:bg-slate-900/80 backdrop-blur sticky top-0 z-40 transition-colors duration-150">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+        {/* Brand */}
+        <Link to="/" className="flex items-center gap-1.5 group hover:opacity-95 transition-opacity" title="Sleepnot Home">
+          <SleepnotLogo height={34} />
+          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse -ml-1 mt-1 shrink-0" title="Engine Active" />
         </Link>
 
-        {/* Right Actions */}
+        {/* Right side actions */}
         <div className="flex items-center gap-2 sm:gap-3">
-          {/* Theme Toggle */}
+          {/* Theme Toggle Button */}
           <button
             onClick={toggleTheme}
-            aria-label={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-            title={isDark ? 'Switch to light theme' : 'Switch to dark theme'}
-            className="w-9 h-9 rounded-lg flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] border border-transparent transition-colors cursor-pointer"
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+            className="p-2 rounded-xl text-slate-600 hover:text-slate-900 hover:bg-slate-100 dark:text-slate-300 dark:hover:text-white dark:hover:bg-slate-800 border border-slate-200 dark:border-slate-800 transition-colors"
           >
             {isDark ? (
-              <Sun className="w-4 h-4 text-amber-400" strokeWidth={1.75} />
+              <Sun className="w-4 h-4 text-amber-400" />
             ) : (
-              <Moon className="w-4 h-4 text-[var(--text-muted)]" strokeWidth={1.75} />
+              <Moon className="w-4 h-4 text-emerald-600" />
             )}
           </button>
 
           {user ? (
             <>
-              {/* Dashboard Link (when not already on dashboard) */}
               <Link
                 to="/dashboard"
-                className={`text-sm font-medium px-3 py-1.5 rounded-lg transition-colors ${
-                  location.pathname === '/dashboard'
-                    ? 'text-emerald-500 font-semibold'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text)]'
-                }`}
+                className="hidden sm:flex items-center gap-1.5 text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/80 transition"
               >
+                <LayoutDashboard className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
                 Dashboard
               </Link>
 
-              {/* User Avatar Menu Dropdown */}
-              <div className="relative" ref={menuRef}>
+              <div className="flex items-center gap-2 pl-2 sm:pl-3 border-l border-slate-200 dark:border-slate-800 text-sm">
+                <span className="hidden md:inline text-xs font-mono bg-slate-100 dark:bg-slate-800 text-slate-700 dark:text-slate-300 px-2.5 py-1 rounded-full border border-slate-200 dark:border-slate-700/60">
+                  {user.email}
+                </span>
                 <button
-                  type="button"
-                  onClick={() => setMenuOpen((prev) => !prev)}
-                  aria-expanded={menuOpen}
-                  aria-label="User account menu"
-                  className="w-8 h-8 rounded-full bg-[var(--surface-hover)] border border-[var(--border)] flex items-center justify-center text-xs font-semibold text-[var(--text)] hover:border-emerald-500 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500"
+                  onClick={handleLogout}
+                  className="flex items-center gap-1.5 text-sm font-medium text-slate-600 dark:text-slate-400 hover:text-rose-600 dark:hover:text-rose-400 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800/60 transition"
+                  title="Log out"
                 >
-                  {initial}
+                  <LogOut className="w-4 h-4" />
+                  <span className="hidden sm:inline">Logout</span>
                 </button>
-
-                {menuOpen && (
-                  <div className="absolute right-0 mt-2 w-56 rounded-xl bg-[var(--surface)] border border-[var(--border)] shadow-lg py-1.5 z-50 animate-in fade-in-0 zoom-in-95 duration-100">
-                    <div className="px-3.5 py-2 border-b border-[var(--border)]">
-                      <p className="text-[11px] text-[var(--text-muted)]">Signed in as</p>
-                      <p className="text-xs font-mono font-medium text-[var(--text)] truncate mt-0.5">
-                        {user.email}
-                      </p>
-                    </div>
-
-                    <Link
-                      to="/dashboard"
-                      className="flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface-hover)] transition-colors"
-                    >
-                      <LayoutDashboard className="w-3.5 h-3.5" strokeWidth={1.75} />
-                      <span>Dashboard</span>
-                    </Link>
-
-                    <button
-                      onClick={handleLogout}
-                      className="w-full flex items-center gap-2 px-3.5 py-2 text-xs font-medium text-rose-500 hover:bg-rose-500/10 transition-colors text-left cursor-pointer"
-                    >
-                      <LogOut className="w-3.5 h-3.5" strokeWidth={1.75} />
-                      <span>Log out</span>
-                    </button>
-                  </div>
-                )}
               </div>
             </>
           ) : (
             <>
               <Link
                 to="/login"
-                className="text-sm font-medium text-[var(--text-muted)] hover:text-[var(--text)] px-3 py-1.5 rounded-lg transition-colors"
+                className="text-sm font-medium text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white px-3 py-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-slate-800 transition"
               >
-                Log in
+                Log In
               </Link>
               <Link
                 to="/signup"
-                className="text-sm font-medium bg-emerald-600 hover:bg-emerald-500 active:bg-emerald-700 text-white px-3.5 py-1.5 rounded-lg transition-colors"
+                className="text-sm font-medium text-white bg-emerald-600 hover:bg-emerald-500 px-3.5 sm:px-4 py-1.5 rounded-lg shadow-sm shadow-emerald-600/30 transition hover:shadow-emerald-600/50"
               >
-                Get started
+                Get Started
               </Link>
             </>
           )}
         </div>
-      </Container>
+      </div>
     </header>
   );
 }
