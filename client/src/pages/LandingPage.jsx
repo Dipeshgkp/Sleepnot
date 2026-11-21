@@ -251,18 +251,19 @@ export default function LandingPage() {
       </section>
 
       {/* Closing Call to Action */}
-      <section className="py-20 bg-slate-900 text-white border-t border-slate-800 text-center">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
-          <h2 className="text-3xl sm:text-4xl font-extrabold tracking-tight">
+      <section className="py-20 bg-[#EAF5EE] dark:bg-slate-900/80 border-t border-[#DCEBE2] dark:border-slate-800 text-center relative overflow-hidden transition-colors duration-150">
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_80%_at_50%_120%,rgba(16,185,129,0.08),rgba(255,255,255,0))] dark:bg-[radial-gradient(ellipse_80%_80%_at_50%_120%,rgba(16,185,129,0.15),rgba(255,255,255,0))] pointer-events-none" />
+        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6 relative">
+          <h2 className="text-3xl sm:text-4xl font-extrabold text-slate-900 dark:text-white tracking-tight">
             Stop waiting 50 seconds for your apps to wake up
           </h2>
-          <p className="text-slate-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
+          <p className="text-slate-600 dark:text-slate-300 text-sm sm:text-base max-w-xl mx-auto leading-relaxed">
             Free forever for up to 5 sites. Built by developers for developers.
           </p>
           <div className="pt-2">
             <Link
               to={user ? '/dashboard' : '/signup'}
-              className="inline-flex items-center gap-2 px-8 py-3.5 bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold rounded-xl text-sm transition shadow-lg shadow-emerald-500/20 cursor-pointer"
+              className="inline-flex items-center gap-2 px-8 py-3.5 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold rounded-xl text-sm transition shadow-sm shadow-emerald-600/25 cursor-pointer"
             >
               <span>{user ? 'Go to Dashboard' : 'Get Started Free'}</span>
               <ArrowRight className="w-4 h-4" />
