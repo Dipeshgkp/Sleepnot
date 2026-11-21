@@ -121,6 +121,28 @@ function checkTokenMatch(body, expectedToken) {
   return false;
 }
 
+// Helper to normalize URLs for consistent duplicate detection
+function normalizeSiteUrl(inputUrl) {
+  if (!inputUrl || typeof inputUrl !== 'string') return '';
+  const trimmed = inputUrl.trim();
+  try {
+    const parsed = new URL(trimmed);
+    const protocol = parsed.protocol.toLowerCase();
+    const hostname = parsed.hostname.toLowerCase();
+    const port = parsed.port ? `:${parsed.port}` : '';
+    let pathname = parsed.pathname || '';
+    if (pathname.length > 1 && pathname.endsWith('/')) {
+      pathname = pathname.replace(/\/+$/, '');
+    } else if (pathname === '/') {
+      pathname = '';
+    }
+    const search = parsed.search || '';
+    return `${protocol}//${hostname}${port}${pathname}${search}`;
+  } catch (e) {
+    return trimmed.toLowerCase().replace(/\/+$/, '');
+  }
+}
+
 // Helper to format site document for frontend compatibility
 function formatSiteJson(siteDoc, uptime24h = 100.0, recentPings = []) {
   return {
@@ -266,6 +288,18 @@ router.post('/', validateBody(createSiteSchema), async (req, res, next) => {
         return res.status(400).json({ error: 'Invalid URL provided.' });
       }
 
+      // Check for duplicate URL in user's account
+      const normalizedTarget = normalizeSiteUrl(url);
+      const userSites = await Site.find({ userId });
+      const duplicateSite = userSites.find(
+        (s) => normalizeSiteUrl(s.url) === normalizedTarget
+      );
+      if (duplicateSite) {
+        return res.status(400).json({
+          error: `You are already monitoring this URL under the name "${duplicateSite.name}". Please edit that monitor instead of creating a duplicate.`,
+        });
+      }
+
       // Generate unique verification token
       const verifyToken = `sleepnot_${crypto.randomBytes(16).toString('hex')}`;
 
@@ -351,6 +385,18 @@ router.put('/:id', validateBody(updateSiteSchema), async (req, res, next) => {
         }
       } catch (urlErr) {
         return res.status(400).json({ error: 'Invalid URL provided.' });
+      }
+
+      // Check for duplicate URL in user's account
+      const normalizedTarget = normalizeSiteUrl(url);
+      const userSites = await Site.find({ userId });
+      const duplicateSite = userSites.find(
+        (s) => normalizeSiteUrl(s.url) === normalizedTarget && s._id.toString() !== site._id.toString()
+      );
+      if (duplicateSite) {
+        return res.status(400).json({
+          error: `You are already monitoring this URL under the name "${duplicateSite.name}".`,
+        });
       }
 
       site.verified = false;

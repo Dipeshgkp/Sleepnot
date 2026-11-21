@@ -1,7 +1,28 @@
 import React, { useState, useEffect } from 'react';
 import { X, Globe, Clock, Layers, AlertCircle, Info } from 'lucide-react';
 
-export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = null }) {
+function normalizeSiteUrl(inputUrl) {
+  if (!inputUrl || typeof inputUrl !== 'string') return '';
+  const trimmed = inputUrl.trim();
+  try {
+    const parsed = new URL(trimmed);
+    const protocol = parsed.protocol.toLowerCase();
+    const hostname = parsed.hostname.toLowerCase();
+    const port = parsed.port ? `:${parsed.port}` : '';
+    let pathname = parsed.pathname || '';
+    if (pathname.length > 1 && pathname.endsWith('/')) {
+      pathname = pathname.replace(/\/+$/, '');
+    } else if (pathname === '/') {
+      pathname = '';
+    }
+    const search = parsed.search || '';
+    return `${protocol}//${hostname}${port}${pathname}${search}`;
+  } catch (e) {
+    return trimmed.toLowerCase().replace(/\/+$/, '');
+  }
+}
+
+export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = null, existingSites = [] }) {
   const [name, setName] = useState('');
   const [url, setUrl] = useState('');
   const [intervalMin, setIntervalMin] = useState(10);
@@ -71,6 +92,21 @@ export default function SiteFormModal({ isOpen, onClose, onSubmit, editSite = nu
       active_from: enableHours ? activeFrom : null,
       active_to: enableHours ? activeTo : null,
     };
+
+    // Client-side duplicate check
+    const normalizedTarget = normalizeSiteUrl(payload.url);
+    const duplicate = (existingSites || []).find((s) => {
+      const sId = s.id || s._id;
+      const editId = editSite?.id || editSite?._id;
+      if (editId && sId === editId) return false;
+      return normalizeSiteUrl(s.url) === normalizedTarget;
+    });
+
+    if (duplicate) {
+      setError(`You are already monitoring this URL under the name "${duplicate.name}". Please edit that monitor instead of adding a duplicate.`);
+      setLoading(false);
+      return;
+    }
 
     try {
       await onSubmit(payload);

@@ -132,6 +132,26 @@ async function runPhase3Tests() {
     const site1 = validSiteData.site;
     console.log(`[Test] Site created with ID=${site1.id}, token=${site1.verify_token}`);
 
+    // 6b. Test Duplicate URL rejection (with trailing slash or case variation)
+    console.log('[Test] 6b. Testing Duplicate URL rejection...');
+    const duplicateRes = await fetch(`${baseUrl}/api/sites`, {
+      method: 'POST',
+      headers: authHeaders,
+      body: JSON.stringify({
+        name: 'Duplicate Example',
+        url: 'https://EXAMPLE.COM/',
+        interval_min: 10,
+      }),
+    });
+    if (duplicateRes.status !== 400) {
+      throw new Error(`Expected 400 for duplicate URL, got ${duplicateRes.status}`);
+    }
+    const duplicateData = await duplicateRes.json();
+    if (!duplicateData.error || !duplicateData.error.includes('already monitoring')) {
+      throw new Error(`Expected friendly duplicate error, got: ${duplicateData.error}`);
+    }
+    console.log('[Test] Duplicate URL rejected cleanly:', duplicateData.error);
+
     // 7. Test 5 Sites Limit
     console.log('[Test] 7. Testing 5 sites maximum limit...');
     const createdSites = [site1];

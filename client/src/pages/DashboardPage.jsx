@@ -418,6 +418,7 @@ export default function DashboardPage() {
         }}
         onSubmit={handleCreateOrUpdate}
         editSite={editingSite}
+        existingSites={sites}
       />
 
       {/* Verification Instructions Modal */}
