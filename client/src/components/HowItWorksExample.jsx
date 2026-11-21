@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 
 export default function HowItWorksExample() {
+  const [verifyMode, setVerifyMode] = useState('auto'); // 'auto' | 'manual'
   const [activeSnippetTab, setActiveSnippetTab] = useState('html');
   const [copiedSnippet, setCopiedSnippet] = useState(false);
   const [copiedToken, setCopiedToken] = useState(false);
@@ -266,7 +267,7 @@ export default function HowItWorksExample() {
           </div>
         </div>
 
-        {/* Step 2: Prove it's your site */}
+        {/* Step 2: Instant Auto-Activation */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-center bg-white dark:bg-slate-900/60 border border-[#DCEBE2] dark:border-slate-800 rounded-2xl p-6 sm:p-8 shadow-[0_1px_2px_rgba(15,60,35,0.05)] dark:shadow-none w-full min-w-0 overflow-hidden">
           <div className="lg:col-span-5 space-y-3">
             <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20">
@@ -276,117 +277,195 @@ export default function HowItWorksExample() {
               Instant Auto-Activation
             </h4>
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              If your app is deployed and awake, Sleepnot auto-verifies and activates monitoring immediately upon adding! If your service is currently sleeping, simply paste the zero-code <code className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 font-mono text-xs font-semibold border border-emerald-200/60 dark:border-emerald-800/40">&lt;meta&gt;</code> tag or a 1-line route snippet.
+              Zero code required! When you click <strong>Add site</strong>, Sleepnot automatically tests your live URL in the background. If your app is deployed and awake, it is activated and online instantly.
             </p>
+            <div className="p-3 bg-[#F3F9F5] dark:bg-slate-950 border border-[#DCEBE2] dark:border-slate-800 rounded-xl text-xs text-slate-600 dark:text-slate-400 space-y-1">
+              <span className="font-semibold text-slate-800 dark:text-slate-200">💤 What if my app is sleeping?</span>
+              <p className="text-[11px] leading-relaxed">
+                If your app is currently asleep and takes &gt;60s to boot up, Sleepnot provides a zero-code HTML <code className="text-emerald-600 font-mono">&lt;meta&gt;</code> tag or route snippet as a seamless fallback.
+              </p>
+            </div>
           </div>
 
-          {/* Mini UI Mock: Verification Screen */}
+          {/* Mini UI Mock: Auto-Activation vs Fallback View */}
           <div className="lg:col-span-7">
-            <div className="bg-[#F3F9F5] dark:bg-slate-950 border border-[#DCEBE2] dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-3.5">
-              <div className="flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200 border-b border-[#DCEBE2] dark:border-slate-800/80 pb-2.5">
-                <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
-                <span>Verify Site Ownership</span>
-              </div>
-
-              {/* Verify Route URL */}
-              <div>
-                <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                  1. Target Verification Endpoint
-                </span>
-                <div className="px-3 py-2 bg-white dark:bg-slate-900 rounded-lg border border-[#DCEBE2] dark:border-slate-800 font-mono text-xs text-emerald-700 dark:text-emerald-400 font-semibold break-all">
-                  {demoVerifyUrl}
-                </div>
-              </div>
-
-              {/* Token with copy */}
-              <div>
-                <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
-                  2. Your Secret Token
-                </span>
-                <div className="flex items-center justify-between gap-2 p-2 bg-white dark:bg-slate-900 rounded-lg border border-[#DCEBE2] dark:border-slate-800">
-                  <code className="text-xs font-mono text-emerald-700 dark:text-emerald-400 font-semibold px-1">
-                    {demoToken}
-                  </code>
-                  <button
-                    type="button"
-                    onClick={handleCopyToken}
-                    className="px-2.5 py-1 text-xs font-medium rounded border border-[#CFE3D6] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-[#EAF5EE] dark:hover:bg-slate-700 transition flex items-center gap-1 cursor-pointer"
-                  >
-                    {copiedToken ? (
-                      <>
-                        <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
-                        <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Copied</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3 h-3" />
-                        <span>Copy</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-              </div>
-
-              {/* Snippet Block with Tabs and Copy Button */}
-              <div>
-                <div className="flex items-center justify-between mb-1.5">
-                  <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                    3. Code Snippet
-                  </span>
-                  <button
-                    type="button"
-                    onClick={handleCopySnippet}
-                    className="text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 font-medium cursor-pointer"
-                  >
-                    {copiedSnippet ? (
-                      <>
-                        <Check className="w-3 h-3" />
-                        <span>Copied!</span>
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3 h-3" />
-                        <span>Copy code</span>
-                      </>
-                    )}
-                  </button>
-                </div>
-
-                <div className="border border-[#DCEBE2] dark:border-slate-800 rounded-lg overflow-hidden bg-slate-950 text-slate-100">
-                  <div className="flex items-center border-b border-slate-800 bg-slate-900/70 px-2 py-1 gap-1 text-[11px] overflow-x-auto">
-                    {[
-                      { id: 'html', label: 'HTML Meta (Zero-Code)' },
-                      { id: 'express', label: 'Express' },
-                      { id: 'nextjs', label: 'Next.js' },
-                      { id: 'python', label: 'Python' },
-                    ].map((tab) => (
-                      <button
-                        key={tab.id}
-                        type="button"
-                        onClick={() => setActiveSnippetTab(tab.id)}
-                        className={`px-2.5 py-1 rounded transition cursor-pointer font-medium ${
-                          activeSnippetTab === tab.id
-                            ? 'bg-emerald-600 text-white'
-                            : 'text-slate-400 hover:text-white'
-                        }`}
-                      >
-                        {tab.label}
-                      </button>
-                    ))}
+            {verifyMode === 'auto' ? (
+              <div className="bg-[#F3F9F5] dark:bg-slate-950 border border-[#DCEBE2] dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-4">
+                <div className="flex items-center justify-between border-b border-[#DCEBE2] dark:border-slate-800/80 pb-3">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <div className="w-5 h-5 rounded-full bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center font-bold text-xs">
+                      ✓
+                    </div>
+                    <span>Background Auto-Verification</span>
                   </div>
-                  <pre className="p-3 text-[11px] font-mono leading-relaxed text-emerald-300 overflow-x-auto whitespace-pre max-w-full">
-                    {codeSnippets[activeSnippetTab]}
-                  </pre>
+                  <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20">
+                    <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                    Auto-Verified
+                  </span>
+                </div>
+
+                {/* Target check */}
+                <div>
+                  <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                    Target Service Checked
+                  </span>
+                  <div className="px-3 py-2 bg-white dark:bg-slate-900 rounded-lg border border-[#DCEBE2] dark:border-slate-800 font-mono text-xs text-slate-800 dark:text-slate-200 flex items-center justify-between">
+                    <span className="truncate">{demoUrl}</span>
+                    <span className="text-emerald-600 dark:text-emerald-400 font-semibold text-[11px] shrink-0 ml-2">200 OK (78ms)</span>
+                  </div>
+                </div>
+
+                {/* Activated state callout */}
+                <div className="p-3.5 bg-emerald-50/70 dark:bg-emerald-950/20 border border-emerald-200/70 dark:border-emerald-800/30 rounded-xl space-y-1">
+                  <div className="text-xs font-semibold text-emerald-800 dark:text-emerald-300 flex items-center gap-1.5">
+                    <Check className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    Zero Code Setup — Monitoring Activated Instantly!
+                  </div>
+                  <p className="text-[11px] text-emerald-700 dark:text-emerald-400/90 leading-relaxed">
+                    Sleepnot reached your deployed container and confirmed it is responsive. Keep-alive pings are now running every 10 minutes.
+                  </p>
+                </div>
+
+                {/* Action summary row */}
+                <div className="grid grid-cols-2 gap-2 pt-1">
+                  <div className="p-2.5 bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 rounded-lg text-center">
+                    <div className="text-[10px] uppercase font-semibold text-slate-400">Status</div>
+                    <div className="text-xs font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">● Active & Online</div>
+                  </div>
+                  <div className="p-2.5 bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 rounded-lg text-center">
+                    <div className="text-[10px] uppercase font-semibold text-slate-400">Keep-Alive Cycle</div>
+                    <div className="text-xs font-bold text-slate-700 dark:text-slate-200 mt-0.5">Every 10 min (24/7)</div>
+                  </div>
+                </div>
+
+                {/* Toggle to view fallback */}
+                <div className="pt-2 border-t border-[#DCEBE2] dark:border-slate-800 flex items-center justify-between text-[11px] text-slate-500">
+                  <span>App was sleeping when adding?</span>
+                  <button
+                    type="button"
+                    onClick={() => setVerifyMode('manual')}
+                    className="text-emerald-600 dark:text-emerald-400 hover:underline font-medium cursor-pointer"
+                  >
+                    View Sleeping Site Fallback →
+                  </button>
                 </div>
               </div>
+            ) : (
+              <div className="bg-[#F3F9F5] dark:bg-slate-950 border border-[#DCEBE2] dark:border-slate-800 rounded-xl p-5 shadow-sm space-y-3.5">
+                <div className="flex items-center justify-between border-b border-[#DCEBE2] dark:border-slate-800/80 pb-2.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-slate-800 dark:text-slate-200">
+                    <ShieldCheck className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                    <span>Sleeping Site Fallback Verification</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setVerifyMode('auto')}
+                    className="text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline cursor-pointer"
+                  >
+                    ← Back to Auto-Activation
+                  </button>
+                </div>
 
-              <button
-                type="button"
-                className="w-full py-2 bg-emerald-600 text-white text-xs font-medium rounded-lg shadow-sm cursor-default"
-              >
-                Check and verify
-              </button>
-            </div>
+                {/* Verify Route URL */}
+                <div>
+                  <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                    1. Target Verification Endpoint
+                  </span>
+                  <div className="px-3 py-2 bg-white dark:bg-slate-900 rounded-lg border border-[#DCEBE2] dark:border-slate-800 font-mono text-xs text-emerald-700 dark:text-emerald-400 font-semibold break-all">
+                    {demoVerifyUrl}
+                  </div>
+                </div>
+
+                {/* Token with copy */}
+                <div>
+                  <span className="block text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                    2. Your Secret Token
+                  </span>
+                  <div className="flex items-center justify-between gap-2 p-2 bg-white dark:bg-slate-900 rounded-lg border border-[#DCEBE2] dark:border-slate-800">
+                    <code className="text-xs font-mono text-emerald-700 dark:text-emerald-400 font-semibold px-1">
+                      {demoToken}
+                    </code>
+                    <button
+                      type="button"
+                      onClick={handleCopyToken}
+                      className="px-2.5 py-1 text-xs font-medium rounded border border-[#CFE3D6] dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-700 dark:text-slate-300 hover:bg-[#EAF5EE] dark:hover:bg-slate-700 transition flex items-center gap-1 cursor-pointer"
+                    >
+                      {copiedToken ? (
+                        <>
+                          <Check className="w-3 h-3 text-emerald-600 dark:text-emerald-400" />
+                          <span className="text-emerald-600 dark:text-emerald-400 font-semibold">Copied</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          <span>Copy</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </div>
+
+                {/* Snippet Block with Tabs and Copy Button */}
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                      3. Code Snippet
+                    </span>
+                    <button
+                      type="button"
+                      onClick={handleCopySnippet}
+                      className="text-[11px] text-emerald-600 dark:text-emerald-400 hover:underline flex items-center gap-1 font-medium cursor-pointer"
+                    >
+                      {copiedSnippet ? (
+                        <>
+                          <Check className="w-3 h-3" />
+                          <span>Copied!</span>
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          <span>Copy code</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+
+                  <div className="border border-[#DCEBE2] dark:border-slate-800 rounded-lg overflow-hidden bg-slate-950 text-slate-100">
+                    <div className="flex items-center border-b border-slate-800 bg-slate-900/70 px-2 py-1 gap-1 text-[11px] overflow-x-auto">
+                      {[
+                        { id: 'html', label: 'HTML Meta (Zero-Code)' },
+                        { id: 'express', label: 'Express' },
+                        { id: 'nextjs', label: 'Next.js' },
+                        { id: 'python', label: 'Python' },
+                      ].map((tab) => (
+                        <button
+                          key={tab.id}
+                          type="button"
+                          onClick={() => setActiveSnippetTab(tab.id)}
+                          className={`px-2.5 py-1 rounded transition cursor-pointer font-medium ${
+                            activeSnippetTab === tab.id
+                              ? 'bg-emerald-600 text-white'
+                              : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          {tab.label}
+                        </button>
+                      ))}
+                    </div>
+                    <pre className="p-3 text-[11px] font-mono leading-relaxed text-emerald-300 overflow-x-auto whitespace-pre max-w-full">
+                      {codeSnippets[activeSnippetTab]}
+                    </pre>
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  className="w-full py-2 bg-emerald-600 text-white text-xs font-medium rounded-lg shadow-sm cursor-default"
+                >
+                  Check and verify
+                </button>
+              </div>
+            )}
           </div>
         </div>
 
