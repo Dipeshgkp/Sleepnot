@@ -101,11 +101,11 @@ export default function LandingPage() {
               </div>
               <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3">Verify Ownership</h3>
               <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
-                Add one small route returning your token to prove you own the site.
+                Add a zero-code <code className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 font-mono text-xs font-semibold border border-emerald-200/60 dark:border-emerald-800/40">&lt;meta&gt;</code> tag to your HTML, or paste a 1-line route snippet.
               </p>
             </div>
             <div className="mt-6 pt-4 border-t border-[#DCEBE2] dark:border-slate-800/60 text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4" /> Express, Next.js, FastAPI snippets
+              <CheckCircle2 className="w-4 h-4" /> HTML Meta Tag, Express, Next.js, Python
             </div>
           </div>
 

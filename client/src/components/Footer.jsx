@@ -85,11 +85,6 @@ export default function Footer() {
                     Acceptable Use Policy
                   </Link>
                 </li>
-                <li>
-                  <Link to="/licenses" className="hover:text-emerald-600 dark:hover:text-emerald-400 transition">
-                    Licenses & Credits
-                  </Link>
-                </li>
               </ul>
             </div>
 

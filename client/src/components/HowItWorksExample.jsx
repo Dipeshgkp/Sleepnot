@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 
 export default function HowItWorksExample() {
-  const [activeSnippetTab, setActiveSnippetTab] = useState('express');
+  const [activeSnippetTab, setActiveSnippetTab] = useState('html');
   const [copiedSnippet, setCopiedSnippet] = useState(false);
   const [copiedToken, setCopiedToken] = useState(false);
 
@@ -23,8 +23,9 @@ export default function HowItWorksExample() {
   const demoVerifyUrl = `${demoUrl}/sleepnot-verify`;
 
   const codeSnippets = {
-    express: `app.get('/sleepnot-verify', (req, res) => res.send('${demoToken}'));`,
-    nextjs: `// app/sleepnot-verify/route.js\nexport async function GET() {\n  return new Response('${demoToken}');\n}`,
+    html: `<!-- Zero-Code Meta Tag: Paste inside index.html <head> -->\n<meta name="sleepnot-verify" content="${demoToken}" />`,
+    express: `// Express.js route\napp.get('/sleepnot-verify', (req, res) => res.send('${demoToken}'));`,
+    nextjs: `// Next.js: app/sleepnot-verify/route.js\nexport async function GET() {\n  return new Response('${demoToken}');\n}`,
     python: `# FastAPI / Flask\n@app.get('/sleepnot-verify')\ndef verify():\n    return '${demoToken}'`,
   };
 
@@ -275,7 +276,7 @@ export default function HowItWorksExample() {
               Prove it's your site
             </h4>
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Add one tiny route that returns your token. This proves you own the site, so nobody can ping a site that isn't theirs. Redeploy, then click Check and verify.
+              Add a zero-code <code className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 font-mono text-xs font-semibold border border-emerald-200/60 dark:border-emerald-800/40">&lt;meta&gt;</code> tag to your HTML, or paste a 1-line route snippet returning your token. This proves you own the site, so nobody can ping a site that isn't theirs. Redeploy, then click Check and verify.
             </p>
           </div>
 
@@ -352,8 +353,9 @@ export default function HowItWorksExample() {
                 </div>
 
                 <div className="border border-[#DCEBE2] dark:border-slate-800 rounded-lg overflow-hidden bg-slate-950 text-slate-100">
-                  <div className="flex items-center border-b border-slate-800 bg-slate-900/70 px-2 py-1 gap-1 text-[11px]">
+                  <div className="flex items-center border-b border-slate-800 bg-slate-900/70 px-2 py-1 gap-1 text-[11px] overflow-x-auto">
                     {[
+                      { id: 'html', label: 'HTML Meta (Zero-Code)' },
                       { id: 'express', label: 'Express' },
                       { id: 'nextjs', label: 'Next.js' },
                       { id: 'python', label: 'Python' },

@@ -6,6 +6,7 @@ import HowItWorksExample from '../components/HowItWorksExample';
 import { Zap, ShieldCheck, Clock, CheckCircle2, Copy, Check, ArrowRight, Code2 } from 'lucide-react';
 
 const SNIPPETS = {
+  html: `<!-- Zero-Code Meta Tag: Paste in your public/index.html <head> -->\n<meta name="sleepnot-verify" content="your_token_here" />\n\n<!-- Or: create public/.well-known/sleepnot-verify.txt containing your_token_here -->`,
   express: `// Express.js
 app.get('/sleepnot-verify', (req, res) => {
   res.send(process.env.SLEEPNOT_TOKEN || 'your_token_here');
@@ -46,7 +47,7 @@ urlpatterns = [
 };
 
 export default function HowItWorksPage() {
-  const [activeTab, setActiveTab] = useState('express');
+  const [activeTab, setActiveTab] = useState('html');
   const [copied, setCopied] = useState(false);
 
   const copyCode = (text) => {
@@ -106,18 +107,19 @@ export default function HowItWorksPage() {
               <div className="space-y-4 flex-1">
                 <div>
                   <h2 className="text-xl font-bold text-slate-900 dark:text-white">
-                    Verify Ownership via /sleepnot-verify
+                    Verify Ownership via HTML Meta Tag or /sleepnot-verify
                   </h2>
                   <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed mt-1">
-                    Add one small route returning your secret token to prove you own the site.
+                    Add a zero-code &lt;meta&gt; tag to your HTML, or expose a 1-line route returning your secret token to prove you own the site.
                   </p>
                 </div>
 
                 {/* Framework snippet tabs */}
                 <div className="border border-[#DCEBE2] dark:border-slate-800 rounded-xl overflow-hidden bg-slate-950 text-slate-100">
-                  <div className="flex flex-wrap items-center justify-between border-b border-slate-800 px-3 py-2 bg-slate-900/60 text-xs">
+                  <div className="flex flex-wrap items-center justify-between border-b border-slate-800 px-3 py-2 bg-slate-900/60 text-xs gap-2">
                     <div className="flex gap-1 overflow-x-auto">
                       {[
+                        { id: 'html', label: 'HTML Meta (Zero-Code)' },
                         { id: 'express', label: 'Express.js' },
                         { id: 'nextjs', label: 'Next.js' },
                         { id: 'fastapi', label: 'FastAPI' },
