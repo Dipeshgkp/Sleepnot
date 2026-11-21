@@ -273,10 +273,10 @@ export default function HowItWorksExample() {
               Step 2
             </div>
             <h4 className="text-xl sm:text-2xl font-bold text-slate-900 dark:text-white">
-              Prove it's your site
+              Instant Auto-Activation
             </h4>
             <p className="text-sm text-slate-600 dark:text-slate-300 leading-relaxed">
-              Add a zero-code <code className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 font-mono text-xs font-semibold border border-emerald-200/60 dark:border-emerald-800/40">&lt;meta&gt;</code> tag to your HTML, or paste a 1-line route snippet returning your token. This proves you own the site, so nobody can ping a site that isn't theirs. Redeploy, then click Check and verify.
+              If your app is deployed and awake, Sleepnot auto-verifies and activates monitoring immediately upon adding! If your service is currently sleeping, simply paste the zero-code <code className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 font-mono text-xs font-semibold border border-emerald-200/60 dark:border-emerald-800/40">&lt;meta&gt;</code> tag or a 1-line route snippet.
             </p>
           </div>
 

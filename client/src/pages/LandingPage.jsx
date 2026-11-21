@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
-import { Zap, ShieldCheck, Clock, Bell, ArrowRight, Server, CheckCircle2 } from 'lucide-react';
+import { Zap, ShieldCheck, Clock, Bell, ArrowRight, Server, CheckCircle2, Play } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import MetaTags from '../components/MetaTags';
 import HowItWorksExample from '../components/HowItWorksExample';
@@ -85,11 +85,11 @@ export default function LandingPage() {
               </div>
               <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3">Add Your App URL</h3>
               <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
-                Paste your app's live URL and select how often you want it pinged.
+                Paste your live Render, Koyeb, or Railway URL and choose how often you want it pinged (5, 10, or 14 mins).
               </p>
             </div>
             <div className="mt-6 pt-4 border-t border-[#DCEBE2] dark:border-slate-800/60 text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4" /> 5 free slots included
+              <CheckCircle2 className="w-4 h-4" /> 5 free monitor slots included
             </div>
           </div>
 
@@ -99,13 +99,13 @@ export default function LandingPage() {
               <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-600/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-bold flex items-center justify-center mb-6 text-lg">
                 2
               </div>
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3">Verify Ownership</h3>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3">Instant Auto-Activation</h3>
               <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
-                Add a zero-code <code className="px-1.5 py-0.5 rounded bg-emerald-50 dark:bg-emerald-950/50 text-emerald-700 dark:text-emerald-400 font-mono text-xs font-semibold border border-emerald-200/60 dark:border-emerald-800/40">&lt;meta&gt;</code> tag to your HTML, or paste a 1-line route snippet.
+                Zero code needed! Sleepnot automatically tests your live app in seconds and activates keep-alive monitoring on the spot.
               </p>
             </div>
             <div className="mt-6 pt-4 border-t border-[#DCEBE2] dark:border-slate-800/60 text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4" /> HTML Meta Tag, Express, Next.js, Python
+              <CheckCircle2 className="w-4 h-4" /> No code or config required
             </div>
           </div>
 
@@ -115,14 +115,65 @@ export default function LandingPage() {
               <div className="w-12 h-12 rounded-xl bg-emerald-50 dark:bg-emerald-600/10 border border-emerald-200 dark:border-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-bold flex items-center justify-center mb-6 text-lg">
                 3
               </div>
-              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3">Stay Warm & Informed</h3>
+              <h3 className="text-xl font-bold text-slate-900 dark:text-white mb-3">Stay Warm & Responsive</h3>
               <p className="text-slate-600 dark:text-slate-400 text-sm leading-relaxed">
-                We ping it on schedule and send an email alert if your site goes down.
+                Automated keep-alive pings keep containers warm 24/7 so visitors and recruiters experience instant loads, with email alerts if down.
               </p>
             </div>
             <div className="mt-6 pt-4 border-t border-[#DCEBE2] dark:border-slate-800/60 text-xs font-medium text-emerald-600 dark:text-emerald-400 flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4" /> Deduplicated downtime alerts
+              <CheckCircle2 className="w-4 h-4" /> 24/7 keep-alive • Email downtime alerts
             </div>
+          </div>
+        </div>
+
+        {/* Live Product Demonstration Video Showcase */}
+        <div className="mt-16 bg-white dark:bg-slate-900 border border-[#DCEBE2] dark:border-slate-800 rounded-3xl p-6 sm:p-8 shadow-[0_4px_20px_rgba(16,185,129,0.06)] dark:shadow-none">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-6">
+            <div>
+              <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-500/20 uppercase tracking-wider mb-2">
+                <Play className="w-3.5 h-3.5 fill-current" /> Live Demo
+              </div>
+              <h3 className="text-xl sm:text-2xl font-extrabold text-slate-900 dark:text-white tracking-tight">
+                Watch Sleepnot in Action (30 Seconds)
+              </h3>
+              <p className="text-xs sm:text-sm text-slate-600 dark:text-slate-400 mt-1">
+                See how a live Render app is added, auto-activated with zero code, and monitored with instant keep-alive pings.
+              </p>
+            </div>
+            <div className="flex items-center gap-2 text-xs font-medium text-emerald-600 dark:text-emerald-400 shrink-0">
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>Zero-code setup demonstration</span>
+            </div>
+          </div>
+
+          <div className="relative rounded-2xl overflow-hidden border border-[#DCEBE2] dark:border-slate-800 bg-slate-950 shadow-2xl">
+            {/* Browser top chrome */}
+            <div className="flex items-center justify-between px-4 py-2.5 bg-slate-900/90 border-b border-slate-800 text-xs text-slate-400">
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-rose-500/80" />
+                <div className="w-3 h-3 rounded-full bg-amber-500/80" />
+                <div className="w-3 h-3 rounded-full bg-emerald-500/80" />
+                <span className="ml-2 font-mono text-[11px] text-slate-400 hidden sm:inline">
+                  https://sleepnot.onrender.com/dashboard
+                </span>
+              </div>
+              <span className="text-[11px] text-emerald-400 font-medium">30s Guided Walkthrough</span>
+            </div>
+
+            {/* Video player */}
+            <video
+              src="/demo_video.mp4"
+              controls
+              autoPlay
+              muted
+              loop
+              playsInline
+              preload="metadata"
+              className="w-full h-auto object-cover max-h-[640px] block"
+              aria-label="Sleepnot demonstration walkthrough video"
+            >
+              Your browser does not support HTML5 video playback.
+            </video>
           </div>
         </div>
 

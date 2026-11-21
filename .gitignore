@@ -32,3 +32,6 @@ yarn-error.log*
 Thumbs.db
 .vscode/
 .idea/
+
+# Raw media uploads
+/demo_video.mp4
