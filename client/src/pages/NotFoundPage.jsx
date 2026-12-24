@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import Container from '../components/Container';
 import MetaTags from '../components/MetaTags';
-import { Home, LayoutDashboard, HelpCircle, ArrowLeft } from 'lucide-react';
+import { Home, LayoutDashboard, HelpCircle } from 'lucide-react';
 import SleepnotLogo from '../components/SleepnotLogo';
 
 export default function NotFoundPage() {

@@ -67,6 +67,9 @@ async function runPingCycle() {
     return;
   }
 
+  // Fetch opt-out blocklist once per cycle (1 DB query instead of N queries)
+  const blockedDomainSet = await Blocklist.getBlockedDomainSet();
+
   // Sort candidates by overdue urgency (elapsed / interval) descending
   // Sites closest to or past their timeout (especially 14-min interval sites) get prioritized
   // so a 5-min site on the same domain cannot starve a 14-min site.
@@ -106,9 +109,8 @@ async function runPingCycle() {
     const hostname = getHostname(site.url);
     if (!hostname) continue;
 
-    // Check if domain is on the opt-out blocklist
-    const isBlocked = await Blocklist.isDomainBlocked(hostname);
-    if (isBlocked) {
+    // Check if domain is on the opt-out blocklist (O(L) in-memory Set lookup)
+    if (Blocklist.isHostnameInSet(hostname, blockedDomainSet)) {
       continue;
     }
 

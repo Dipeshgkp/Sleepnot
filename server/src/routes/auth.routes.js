@@ -57,10 +57,15 @@ const resetPasswordSchema = z.object({
   password: z.string().min(8, 'Password must be at least 8 characters').max(100),
 });
 
+const isCrossOriginFrontend = Boolean(
+  (process.env.CLIENT_URL || process.env.FRONTEND_URL) &&
+  (process.env.CLIENT_URL || process.env.FRONTEND_URL) !== config.APP_URL
+);
+
 const COOKIE_OPTIONS = {
   httpOnly: true,
   secure: config.NODE_ENV === 'production',
-  sameSite: config.NODE_ENV === 'production' ? 'none' : 'lax',
+  sameSite: config.NODE_ENV === 'production' ? (isCrossOriginFrontend ? 'none' : 'lax') : 'lax',
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
   path: '/',
 };

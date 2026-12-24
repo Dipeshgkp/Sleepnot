@@ -2,11 +2,11 @@ import React, { useState, useEffect } from 'react';
 import Container from '../components/Container';
 import MetaTags from '../components/MetaTags';
 import { api } from '../services/api';
-import { Activity, CheckCircle2, Clock, RefreshCw, Server, Shield, Zap } from 'lucide-react';
+import { Activity, CheckCircle2, Clock, RefreshCw, Server, Zap } from 'lucide-react';
 
 export default function StatusPage() {
   const [statusData, setStatusData] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [lastChecked, setLastChecked] = useState(null);
 

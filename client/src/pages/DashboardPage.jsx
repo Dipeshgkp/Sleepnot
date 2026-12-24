@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import { Helmet } from 'react-helmet-async';
-import { RefreshCw, AlertCircle, Zap, ShieldAlert } from 'lucide-react';
+import { RefreshCw, AlertCircle, Zap } from 'lucide-react';
 import { getSites, createSite, updateSite, toggleSite, deleteSite, verifySite, pingSiteNow } from '../services/api';
 import SiteCard from '../components/SiteCard';
 import SiteFormModal from './SiteFormModal';

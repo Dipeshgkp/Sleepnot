@@ -3,13 +3,11 @@ import { Link } from 'react-router-dom';
 import {
   Check,
   Copy,
-  Clock,
   Globe,
   Mail,
   ShieldCheck,
   AlertTriangle,
   ArrowRight,
-  ExternalLink,
   Zap,
 } from 'lucide-react';
 

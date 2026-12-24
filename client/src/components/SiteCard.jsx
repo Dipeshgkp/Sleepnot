@@ -95,7 +95,7 @@ export default function SiteCard({
       const diffHrs = Math.floor(diffMins / 60);
       if (diffHrs < 24) return `${diffHrs}h ago`;
       return d.toLocaleDateString();
-    } catch (e) {
+    } catch {
       return 'Just now';
     }
   };

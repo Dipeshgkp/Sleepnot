@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import Container from '../components/Container';
 import MetaTags from '../components/MetaTags';
 import HowItWorksExample from '../components/HowItWorksExample';
-import { Zap, ShieldCheck, Clock, CheckCircle2, Copy, Check, ArrowRight, Code2 } from 'lucide-react';
+import { Zap, ShieldCheck, Clock, Copy, Check, ArrowRight } from 'lucide-react';
 
 const SNIPPETS = {
   html: `<!-- Zero-Code Meta Tag: Paste in your public/index.html <head> -->\n<meta name="sleepnot-verify" content="your_token_here" />\n\n<!-- Or: create public/.well-known/sleepnot-verify.txt containing your_token_here -->`,

@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { X, Globe, Clock, Layers, AlertCircle, Info } from 'lucide-react';
+import { X, AlertCircle, Info } from 'lucide-react';
 
 function normalizeSiteUrl(inputUrl) {
   if (!inputUrl || typeof inputUrl !== 'string') return '';
@@ -17,7 +17,7 @@ function normalizeSiteUrl(inputUrl) {
     }
     const search = parsed.search || '';
     return `${protocol}//${hostname}${port}${pathname}${search}`;
-  } catch (e) {
+  } catch {
     return trimmed.toLowerCase().replace(/\/+$/, '');
   }
 }

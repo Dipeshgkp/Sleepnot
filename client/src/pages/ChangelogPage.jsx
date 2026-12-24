@@ -1,7 +1,7 @@
 import React from 'react';
 import Container from '../components/Container';
 import MetaTags from '../components/MetaTags';
-import { Sparkles, Calendar, Tag } from 'lucide-react';
+import { Sparkles, Calendar } from 'lucide-react';
 
 const CHANGELOG_ITEMS = [
   {

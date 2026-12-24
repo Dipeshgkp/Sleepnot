@@ -4,7 +4,6 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import LegalLayout from '../../components/LegalLayout';
-import siteConfig from '../../config/site';
 
 export default function PrivacyPolicyPage() {
   const sections = [

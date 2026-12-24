@@ -23,7 +23,7 @@ export default function ResponseTimeChart({ pings = [] }) {
       } else {
         timeLabel = `#${idx + 1}`;
       }
-    } catch (e) {
+    } catch {
       timeLabel = `#${idx + 1}`;
     }
 

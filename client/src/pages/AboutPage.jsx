@@ -2,7 +2,7 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import Container from '../components/Container';
 import MetaTags from '../components/MetaTags';
-import { Zap, Heart, Server, Shield, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Zap, CheckCircle2 } from 'lucide-react';
 
 export default function AboutPage() {
   return (

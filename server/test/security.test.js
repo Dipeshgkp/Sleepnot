@@ -392,6 +392,80 @@ async function runSecurityAuditTests() {
     }
     console.log('[PASS] Unauthorized cross-origin requests blocked by strict CORS policy.');
 
+    // ----------------------------------------------------
+    // TEST 10: Cookie Attributes, CSRF Origin Protection & Auth Lifecycle
+    // ----------------------------------------------------
+    console.log('\n[Security Audit] 10. Testing Cookie Flags, CSRF Origin Protection & Auth...');
+    const { Blocklist } = require('../src/models');
+    const loginCookieRes = await fetch(`${baseUrl}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: userAEmail, password: 'password123' }),
+    });
+    const setCookieHeader = loginCookieRes.headers.get('set-cookie') || '';
+    if (!setCookieHeader.toLowerCase().includes('httponly') || !setCookieHeader.toLowerCase().includes('samesite=lax')) {
+      throw new Error(`COOKIE FAIL: Expected HttpOnly and SameSite=Lax in Set-Cookie, got: ${setCookieHeader}`);
+    }
+    const cookieTokenPair = setCookieHeader.split(';')[0];
+
+    // Cross-origin state-changing request using cookie auth must be blocked with 403
+    const csrfBlockedRes = await fetch(`${baseUrl}/api/sites`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: cookieTokenPair,
+        Origin: 'https://evil-attacker.example',
+      },
+      body: JSON.stringify({ name: 'CSRF Site', url: 'https://example.com', interval_min: 10 }),
+    });
+    if (csrfBlockedRes.status !== 403) {
+      throw new Error(`CSRF FAIL: Expected 403 for cross-origin cookie POST, got ${csrfBlockedRes.status}`);
+    }
+
+    // Invalid/expired JWT must be rejected with 401
+    const badJwtRes = await fetch(`${baseUrl}/api/auth/me`, {
+      headers: { Authorization: 'Bearer invalid.jwt.token' },
+    });
+    if (badJwtRes.status !== 401) {
+      throw new Error(`JWT FAIL: Expected 401 for invalid token, got ${badJwtRes.status}`);
+    }
+
+    // Logout must clear cookie
+    const logoutRes = await fetch(`${baseUrl}/api/auth/logout`, {
+      method: 'POST',
+      headers: { Cookie: cookieTokenPair },
+    });
+    const logoutCookie = logoutRes.headers.get('set-cookie') || '';
+    if (!logoutRes.ok || !logoutCookie.includes('token=;')) {
+      throw new Error(`LOGOUT FAIL: Expected cleared token cookie, got ${logoutCookie}`);
+    }
+    console.log('[PASS] HttpOnly/SameSite=Lax cookies, CSRF Origin blocking (403), invalid JWT (401), and logout verified.');
+
+    // ----------------------------------------------------
+    // TEST 11: Blocklist Exact, Subdomain, Add & Remove Correctness
+    // ----------------------------------------------------
+    console.log('\n[Security Audit] 11. Testing Blocklist Exact/Subdomain Matching & Freshness...');
+    await Blocklist.create({ domain: 'blocked-test.org', reason: 'Test opt-out' });
+    const set1 = await Blocklist.getBlockedDomainSet();
+    if (!Blocklist.isHostnameInSet('blocked-test.org', set1)) {
+      throw new Error('BLOCKLIST FAIL: Exact domain not matched in Set.');
+    }
+    if (!Blocklist.isHostnameInSet('api.v2.blocked-test.org', set1)) {
+      throw new Error('BLOCKLIST FAIL: Subdomain not matched in Set.');
+    }
+    if (Blocklist.isHostnameInSet('notblocked-test.org', set1)) {
+      throw new Error('BLOCKLIST FAIL: False positive suffix match!');
+    }
+    if (!(await Blocklist.isDomainBlocked('sub.blocked-test.org'))) {
+      throw new Error('BLOCKLIST FAIL: Indexed isDomainBlocked missed subdomain.');
+    }
+    await Blocklist.deleteOne({ domain: 'blocked-test.org' });
+    const set2 = await Blocklist.getBlockedDomainSet();
+    if (Blocklist.isHostnameInSet('blocked-test.org', set2) || (await Blocklist.isDomainBlocked('blocked-test.org'))) {
+      throw new Error('BLOCKLIST FAIL: Removed domain still treated as blocked.');
+    }
+    console.log('[PASS] Blocklist exact/subdomain matching, false-positive prevention, and deletion freshness verified.');
+
     console.log('\n✅ ======================================================');
     console.log('   ALL SECURITY AUDIT & PENETRATION TESTS PASSED 100%!');
     console.log('======================================================\n');

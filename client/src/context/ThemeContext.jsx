@@ -6,7 +6,7 @@ export function ThemeProvider({ children }) {
   const [theme, setTheme] = useState(() => {
     try {
       return localStorage.getItem('sleepnot-theme') || 'light';
-    } catch (e) {
+    } catch {
       return 'light';
     }
   });

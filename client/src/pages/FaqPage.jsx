@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import Container from '../components/Container';
 import MetaTags from '../components/MetaTags';
 import siteConfig from '../config/site';
-import { Search, ChevronDown, HelpCircle, ArrowRight, ShieldCheck, AlertTriangle } from 'lucide-react';
+import { Search, ChevronDown, HelpCircle, ArrowRight } from 'lucide-react';
 
 const FAQ_DATA = [
   {
